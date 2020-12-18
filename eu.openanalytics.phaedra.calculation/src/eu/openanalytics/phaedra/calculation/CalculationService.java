@@ -486,6 +486,9 @@ public class CalculationService {
 					return PlateService.getInstance().getPlates(plate.getExperiment()).stream()
 						.filter(p -> p != plate)
 						.filter(p -> {
+							// Non-compound plates should be considered multiplo always.
+							if (nrs.isEmpty() && p.getCompounds().isEmpty()) return true;
+							// Compound plates are only multiplo if they share a compound nr.
 							for (Compound c: p.getCompounds()) {
 								if (nrs.contains(c.getNumber())) return true;
 							}
