@@ -6,6 +6,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
@@ -49,12 +50,13 @@ public class AsyncDataLoader<TEntity> {
 		
 		
 		private final Function<TEntity, TData> loader;
-		
+		private final BiPredicate<List<TEntity>, Collection<String>> needReloadChecker;
 		private int idx = NOT_AVAILABLE;
 		
 		
-		private DataAccessor(final Function<TEntity, TData> loader) {
+		private DataAccessor(final Function<TEntity, TData> loader, BiPredicate<List<TEntity>, Collection<String>> needReloadChecker) {
 			this.loader = loader;
+			this.needReloadChecker = needReloadChecker;
 		}
 		
 		
@@ -74,6 +76,11 @@ public class AsyncDataLoader<TEntity> {
 				return LOADING;
 			}
 			return dataset[this.idx];
+		}
+		
+		public boolean needReload(List<TEntity> elements, final Collection<String> properties) {
+			if (needReloadChecker == null) return true;
+			return needReloadChecker.test(elements, properties);
 		}
 		
 		/**
@@ -164,7 +171,12 @@ public class AsyncDataLoader<TEntity> {
 	 * @return a DataAccess handler for this request
 	 */
 	public <TValue> DataAccessor<TValue> addDataRequest(final Function<TEntity, TValue> function) {
-		final DataAccessor<TValue> accessor = new DataAccessor<>(function);
+		return addDataRequest(function, null);
+	}
+	
+	public <TValue> DataAccessor<TValue> addDataRequest(final Function<TEntity, TValue> function, 
+			final BiPredicate<List<TEntity>, Collection<String>> needReloadChecker) {
+		final DataAccessor<TValue> accessor = new DataAccessor<>(function, needReloadChecker);
 		this.accessors.add(accessor);
 		return accessor;
 	}
@@ -201,13 +213,15 @@ public class AsyncDataLoader<TEntity> {
 	}
 	
 	private void async(List<TEntity> elements, final Collection<String> properties) {
-		final boolean force = (properties == null || !properties.isEmpty()); // possible enhancement: ask request if reload is required
+		boolean force = (properties == null);
 		final List<DataRequest> requests = new ArrayList<>(this.accessors.size());
 		for (int idx = 0; idx < this.accessors.size(); idx++) {
 			final DataAccessor<?> accessor = this.accessors.get(idx);
 			final DataRequest request = new DataRequest(idx, accessor.idx, accessor.loader);
 			requests.add(request);
 			accessor.idx = idx;
+			
+			force = force || accessor.needReload(elements, properties);
 		}
 		
 		synchronized (this) {

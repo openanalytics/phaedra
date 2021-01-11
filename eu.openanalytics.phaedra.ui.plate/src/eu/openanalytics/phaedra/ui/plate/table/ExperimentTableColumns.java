@@ -79,10 +79,11 @@ public class ExperimentTableColumns {
 		configs.add(config);
 	}
 	
-	private static void addSummaryColumns(List<ColumnConfiguration> configs,
-			final AsyncDataLoader<Experiment> dataLoader) {
+	private static void addSummaryColumns(List<ColumnConfiguration> configs, final AsyncDataLoader<Experiment> dataLoader) {
+		
 		final AsyncDataLoader<Experiment>.DataAccessor<ExperimentSummary> summaryAccessor = dataLoader.addDataRequest(
-				(experiment) -> PlateService.getInstance().getExperimentSummary(experiment) );
+				(experiment) -> PlateService.getInstance().getExperimentSummary(experiment),
+				(element, properties) -> false );
 		
 		ColumnConfiguration config;
 		ToIntFunction<ExperimentSummary> summaryIntF;
