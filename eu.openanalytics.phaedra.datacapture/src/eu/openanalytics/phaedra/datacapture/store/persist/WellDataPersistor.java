@@ -1,12 +1,15 @@
 package eu.openanalytics.phaedra.datacapture.store.persist;
 
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.List;
 
 import eu.openanalytics.phaedra.base.environment.GenericEntityService;
 import eu.openanalytics.phaedra.base.fs.store.IFileStore;
+import eu.openanalytics.phaedra.base.util.misc.EclipseLog;
 import eu.openanalytics.phaedra.base.util.misc.NumberUtils;
 import eu.openanalytics.phaedra.calculation.CalculationService;
+import eu.openanalytics.phaedra.datacapture.Activator;
 import eu.openanalytics.phaedra.datacapture.DataCaptureException;
 import eu.openanalytics.phaedra.datacapture.store.DefaultDataCaptureStore;
 import eu.openanalytics.phaedra.model.plate.PlateService;
@@ -31,12 +34,18 @@ public class WellDataPersistor extends BaseDataPersistor {
 		// Retrieve existing well data, if any.
 		List<FeatureValue> existingData = PlateService.getInstance().getWellData(plate);
 		
+		String[] wellDatasetNames = getNames(store, DefaultDataCaptureStore.WELL_DATA_PREFIX);
+		EclipseLog.info(String.format("Persisting %d welldata sets for %s", wellDatasetNames.length, plate), Activator.PLUGIN_ID);
+		
 		for (String featureName: getNames(store, DefaultDataCaptureStore.WELL_DATA_PREFIX)) {
 			Object data = store.readValue(DefaultDataCaptureStore.WELL_DATA_PREFIX + featureName);
 			FeatureValueGrid dataGrid = createValueGrid(plate, featureName, data, existingData);
 			
 			if (dataGrid == null) continue;
 			if (dataGrid.feature.isNumeric()) {
+				boolean allNaN = Arrays.stream(dataGrid.getNumericValues()).allMatch(d -> Double.isNaN(d));
+				if (allNaN) EclipseLog.warn(String.format("Full-NaN dataset encountered: %s for %s", featureName, plate), Activator.PLUGIN_ID);
+				
 				PlateService.getInstance().updateWellDataRaw(plate, dataGrid.feature, dataGrid.getNumericValues(), existingData.isEmpty());
 			} else {
 				PlateService.getInstance().updateWellDataRaw(plate, dataGrid.feature, dataGrid.getStringValues(), existingData.isEmpty());
