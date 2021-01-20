@@ -35,7 +35,9 @@ public class Receptor2CurveRenderer implements ICurveRenderer {
 
 	@Override
 	public double[] getPointWeights(Curve curve, CurveFitInput input) {
-		return null;
+		Value weightValue = CurveParameter.find(curve.getOutputParameters(), "Weights");
+		if (weightValue == null) return null;
+		else return (double[]) CurveParameter.getBinaryValue(weightValue);
 	}
 
 	@Override

@@ -10,6 +10,7 @@ import org.eclipse.core.runtime.CoreException;
 import org.eclipse.statet.rj.data.RDataFrame;
 import org.eclipse.statet.rj.data.RList;
 import org.eclipse.statet.rj.data.RNumericStore;
+import org.eclipse.statet.rj.data.RObject;
 import org.eclipse.statet.rj.servi.RServi;
 import org.eclipse.statet.rj.services.FunctionCall;
 import org.eclipse.statet.rj.services.util.Graphic;
@@ -82,6 +83,7 @@ public class Receptor2FitModel extends AbstractCurveFitModel {
 			new Definition(new ByteArrayDescription("Confidence Band", Curve.class)),
 			new Definition(new ByteArrayDescription("Predicted Curve Points", Curve.class)),
 			new Definition(new ByteArrayDescription("Predicted pIC50 PlotLocation", Curve.class)),
+			new Definition(new ByteArrayDescription("Weights", Curve.class))
 	};
 	
 	private static final List<Definition> OUT_PARAMS_LIST = Arrays.asList(OUT_PARAMS);
@@ -225,6 +227,15 @@ public class Receptor2FitModel extends AbstractCurveFitModel {
 					CurveParameter.setBinaryValue(CurveParameter.find(outParams, "Confidence Band"), new double[][] { predict[0], predict[2], predict[3] });
 				}
 			}
+			
+			double[] weights = null;
+			RObject weight = results.get("weights");
+			if (weight != null) {
+				weights = new double[(int) weight.getData().getLength()];
+				for (int i=0; i<weights.length; i++) weights[i] = weight.getData().getNum(i);
+			}
+			CurveParameter.setBinaryValue(CurveParameter.find(outParams, "Weights"), weights);
+			
 			data = results.get("pIC50Location").getData();
 			if (data instanceof RNumericStore) {
 				RNumericStore s = (RNumericStore) data;
