@@ -92,14 +92,21 @@ public class QuickHeatmap extends DecoratedView {
 					gridLayerSupport.setInput(plate);
 					setPartName(plate.getBarcode() + " - Quick Heatmap");
 				}
+				
 				List<Well> wells = SelectionUtils.getObjects(selection, Well.class);
-				if (wells == null || wells.isEmpty()) {
-					List<Compound> compounds = SelectionUtils.getObjects(selection, Compound.class);
-					if (compounds != null && !compounds.isEmpty()) {
-						wells = new ArrayList<Well>();
-						for (Compound c: compounds) wells.addAll(c.getWells());
+				
+				if (SelectionUtils.getFirstObject(selection, Plate.class, false) instanceof Plate) {
+					// Do not attempt to adapt a plate into a selection of wells.
+				} else {
+					if (wells == null || wells.isEmpty()) {
+						List<Compound> compounds = SelectionUtils.getObjects(selection, Compound.class);
+						if (compounds != null && !compounds.isEmpty()) {
+							wells = new ArrayList<Well>();
+							for (Compound c: compounds) wells.addAll(c.getWells());
+						}
 					}
 				}
+				
 				if (wells != null && !wells.isEmpty()) {
 					gridViewer.setSelection(new StructuredSelection(wells));
 				}
