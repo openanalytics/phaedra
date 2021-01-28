@@ -15,6 +15,7 @@ import java.util.stream.Collectors;
 
 import org.apache.commons.lang3.StringUtils;
 
+import eu.openanalytics.phaedra.base.cache.CacheService;
 import eu.openanalytics.phaedra.base.db.JDBCUtils;
 import eu.openanalytics.phaedra.base.db.jpa.BaseJPAService;
 import eu.openanalytics.phaedra.base.environment.Screening;
@@ -97,15 +98,17 @@ public class ProtocolService extends BaseJPAService {
 	 * 
 	 * @return An alphabetical list of all known well types.
 	 */
+	@SuppressWarnings("unchecked")
 	public List<WellType> getWellTypes() {
-		return streamableList(getList(WellType.class)).stream()
-				.sorted((wt1, wt2) -> {
-					if (wt1 == null && wt2 == null) return 0;
-					if (wt1 == null) return -1;
-					if (wt2 == null) return 1;
-					return wt1.getCode().compareTo(wt2.getCode());
-				})
+		Object cachedWellTypes = CacheService.getInstance().getDefaultCache().get("ALL_WELLTYPES");
+		if (cachedWellTypes != null) {
+			return (List<WellType>) cachedWellTypes;
+		}
+		List<WellType> wellTypes = streamableList(getList(WellType.class)).stream()
+				.sorted((wt1, wt2) -> wt1.getCode().compareTo(wt2.getCode()))
 				.collect(Collectors.toList());
+		CacheService.getInstance().getDefaultCache().put("ALL_WELLTYPES", wellTypes);
+		return wellTypes;
 	}
 	
 	/**
