@@ -171,6 +171,9 @@ public class CompoundContentProvider extends RichColumnAccessor<CompoundWithGrou
 			List<Definition> params = model.getOutputKeyParameters();
 			for (Definition param: params) {
 				columnSpecList.add(new ColumnSpec(param, 60, feature, c -> {
+					// CR-032: PHA-903: Hide feature specific information for invalidated compounds
+					if (CompoundValidationStatus.INVALIDATED.matches(c)) return null;
+					
 					Curve curve = getCurve(c, feature);
 					if (curve == null) return null;
 					Value value = CurveParameter.find(curve.getOutputParameters(), param.name);
@@ -178,6 +181,9 @@ public class CompoundContentProvider extends RichColumnAccessor<CompoundWithGrou
 				}));
 			}
 			columnSpecList.add(new ColumnSpec("Curve", null, 100, feature, c -> {
+				// // CR-032: PHA-903: Hide curve graph for invalidated compounds 
+				if (CompoundValidationStatus.INVALIDATED.matches(c)) return null;
+				
 				Curve curve = getCurve(c, feature);
 				if (curve == null) return null;
 				return CurveFitService.getInstance().getCurveImage(curve.getId(), imageX, imageY);
