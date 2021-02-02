@@ -581,7 +581,6 @@ public class CurveFitService extends BaseJPAService {
 		//FIXME Extra logic should be added here, to split a multiplo curve in two when one of the plates is invalidated and the other is not.
 		Stream<Well> wellStream = streamableList(compounds).stream()
 				// PHA-861: Let approvers view also the invalidated data
-				.filter(c -> isIgnoreInvalidatedPlateCheck || !CompoundValidationStatus.INVALIDATED.matches(c))
 				.filter(c -> isIgnoreInvalidatedPlateCheck || !PlateValidationStatus.INVALIDATED.matches(c.getPlate()))
 				.flatMap(c -> streamableList(c.getWells()).stream())
 				.filter(w -> isValidDataPoint(w));
@@ -606,9 +605,10 @@ public class CurveFitService extends BaseJPAService {
 			Well well = wells.get(i);
 			
 			// Regardless of value, fill out conc and status.
+			
 			double conc = well.getCompoundConcentration();
 			concs[i] = NumberUtils.roundUp(-Math.log10(conc), 3);
-			accepts[i] = well.getStatus() >= 0;
+			accepts[i] = well.getStatus() >= 0 && well.getPlate().getValidationStatus() >= 0 && well.getPlate().getApprovalStatus() >= 0;
 
 			//TODO Special treatment for NaN/Inf?
 			PlateDataAccessor dataAccessor = CalculationService.getInstance().getAccessor(well.getPlate());

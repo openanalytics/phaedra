@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.eclipse.jface.preference.IPreferenceStore;
+import org.eclipse.jface.resource.StringConverter;
 import org.eclipse.swt.graphics.RGB;
 import org.jfree.chart.JFreeChart;
 import org.jfree.chart.annotations.XYLineAnnotation;
@@ -42,6 +43,7 @@ import eu.openanalytics.phaedra.model.curve.render.ICurveRenderer.CurveRendererT
 import eu.openanalytics.phaedra.model.curve.vo.Curve;
 import eu.openanalytics.phaedra.ui.curve.Activator;
 import eu.openanalytics.phaedra.ui.curve.prefs.Prefs;
+import eu.openanalytics.phaedra.validation.ValidationService.WellStatus;
 
 public class CrcChartFactory {
 
@@ -67,6 +69,8 @@ public class CrcChartFactory {
 
 		XYSeries acceptedPoints = new XYSeries("Accepted");
 		XYSeries rejectedPoints = new XYSeries("Rejected");
+//		XYSeries bioOutliers = new XYSeries("Rejected (biological outlier)");
+//		XYSeries techOutliers = new XYSeries("Rejected (technical issue)");
 		XYSeries curvePoints = new XYSeries("Curve");
 		
 		List<XYSeriesCollection> curveBandSeries = new ArrayList<>();
@@ -94,6 +98,9 @@ public class CrcChartFactory {
 				item.setWell(input.getWells().get(i));
 				item.setWeight(weights == null ? 1.0d : weights[i]);
 				
+//				if (input.getWells().get(i).getStatus() >= 0) acceptedPoints.add(item);
+//				else if (WellStatus.REJECTED_PHAEDRA.getCode() == input.getWells().get(i).getStatus()) bioOutliers.add(item);
+//				else if (WellStatus.REJECTED_OUTLIER_PHAEDRA.getCode() == input.getWells().get(i).getStatus()) techOutliers.add(item);
 				if (valid) acceptedPoints.add(item);
 				else rejectedPoints.add(item);
 			}
@@ -150,6 +157,8 @@ public class CrcChartFactory {
 		XYSeriesCollection dsDataPoints = new XYSeriesCollection();
 		dsDataPoints.addSeries(acceptedPoints);
 		dsDataPoints.addSeries(rejectedPoints);
+//		dsDataPoints.addSeries(bioOutliers);
+//		dsDataPoints.addSeries(techOutliers);
 		
 		XYSeriesCollection dsCurve = new XYSeriesCollection();
 		dsCurve.addSeries(curvePoints);
@@ -200,6 +209,8 @@ public class CrcChartFactory {
 		Shape rejectShape = ShapeUtilities.createDiagonalCross((float) sizeArmLength, (float) sizeThickness);
 		pointRenderer.setSeriesShape(1, rejectShape);
 		pointRenderer.setSeriesPaint(1, getColor(Prefs.CRC_POINT_COLOR_REJECTED));
+//		pointRenderer.setSeriesShape(2, rejectShape);
+//		pointRenderer.setSeriesPaint(2, Color.YELLOW);
 
 		// Curve
 		int thickness = prefStore.getInt(Prefs.CRC_CURVE_THICKNESS);

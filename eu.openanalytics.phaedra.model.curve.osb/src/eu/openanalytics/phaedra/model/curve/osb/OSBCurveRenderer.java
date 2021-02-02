@@ -3,6 +3,8 @@ package eu.openanalytics.phaedra.model.curve.osb;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.DoubleStream;
 import java.util.stream.IntStream;
 
 import org.eclipse.jface.preference.IPreferenceStore;
@@ -47,7 +49,19 @@ public class OSBCurveRenderer implements ICurveRenderer {
 	public double[] getPointWeights(Curve curve, CurveFitInput input) {
 		Value weightValue = CurveParameter.find(curve.getOutputParameters(), "Weights");
 		if (weightValue == null) return null;
-		else return (double[]) CurveParameter.getBinaryValue(weightValue);
+		else {
+			// Show add default weights to invalid  well value 
+			double[] temp = (double[]) CurveParameter.getBinaryValue(weightValue);
+			if (temp == null) return null;
+			
+			List<Double> weights = DoubleStream.of(temp).boxed().collect(Collectors.toList());
+			for (int i = 0; i < input.getValues().length; i++) {
+				if (input.getValid()[i] == false) {
+					weights.add(i, 1.0d);
+				}
+			}
+			return weights.stream().mapToDouble(Double::doubleValue).toArray();
+		}
 	}
 
 	@Override
