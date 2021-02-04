@@ -50,12 +50,13 @@ public static final String ID = "r";
 					.sorted(PlateUtils.WELL_NR_SORTER)
 					.toArray(i -> new Well[i]);
 
-			String[] colNames = { "WELL_NR", "WELLTYPE_CODE", "ROW_NR", "COL_NR", "INPUT_VALUES" };
+			String[] colNames = { "WELL_NR", "WELLTYPE_CODE", "ROW_NR", "COL_NR", "STATUS", "INPUT_VALUES" };
 			Object[] colValues = {
 					Arrays.stream(wells).mapToInt(w -> PlateUtils.getWellNr(w)).toArray(),
 					Arrays.stream(wells).map(Well::getWellType).toArray(i -> new String[i]),
 					Arrays.stream(wells).mapToInt(Well::getRow).toArray(),
 					Arrays.stream(wells).mapToInt(Well::getColumn).toArray(),
+					Arrays.stream(wells).mapToInt(Well::getStatus).toArray(),
 					context.get("inputValues")
 			};
 			context.put("inputDataFrame", RUtils.makeDataFrame(colNames, colValues));

@@ -100,7 +100,7 @@ public class ProtocolBrowser extends EditorPart {
 			
 			@Override
 			protected void checkChangedElements(final Object[] eventElement, final Consumer<Protocol> task) {
-				if (eventElement.length >= 0) {
+				if (eventElement.length > 0) {
 					if (eventElement[0] instanceof ProtocolClass) {
 						for (final Object o : eventElement) {
 							final List<Protocol> protocols = ProtocolService.getInstance().getProtocols((ProtocolClass)o);

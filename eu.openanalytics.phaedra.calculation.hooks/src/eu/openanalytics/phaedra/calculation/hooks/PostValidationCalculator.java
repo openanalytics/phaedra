@@ -8,11 +8,14 @@ import java.util.Set;
 import eu.openanalytics.phaedra.base.hook.BaseBatchedHook;
 import eu.openanalytics.phaedra.base.hook.IHookArguments;
 import eu.openanalytics.phaedra.calculation.CalculationService;
+import eu.openanalytics.phaedra.calculation.formula.FormulaService;
+import eu.openanalytics.phaedra.calculation.formula.model.CalculationFormula;
 import eu.openanalytics.phaedra.model.curve.CurveFitService;
 import eu.openanalytics.phaedra.model.plate.util.PlateUtils;
 import eu.openanalytics.phaedra.model.plate.vo.Compound;
 import eu.openanalytics.phaedra.model.plate.vo.Plate;
 import eu.openanalytics.phaedra.model.plate.vo.Well;
+import eu.openanalytics.phaedra.model.protocol.util.ProtocolUtils;
 import eu.openanalytics.phaedra.validation.ValidationService;
 import eu.openanalytics.phaedra.validation.ValidationService.CompoundValidationStatus;
 import eu.openanalytics.phaedra.validation.ValidationService.PlateValidationStatus;
@@ -41,10 +44,24 @@ public class PostValidationCalculator extends BaseBatchedHook {
 	protected void processPost(IHookArguments args) {
 		ValidationHookArguments validationArgs = (ValidationHookArguments)args;
 		for (Object item: validationArgs.objects) {
-			if (ValidationService.isWellAction(validationArgs.action) && item instanceof Well && PlateUtils.isControl((Well) item)) {
-				// A control well was rejected/accepted
+			if (ValidationService.isWellAction(validationArgs.action) && item instanceof Well) {
 				Well well = (Well) item;
-				platesToRecalc.addAll(CalculationHookUtils.getNormalizationLinkedPlates(well.getPlate()));
+				
+				if (PlateUtils.isControl(well)) {
+					// A control well was rejected/accepted: recalc plate
+					platesToRecalc.addAll(CalculationHookUtils.getNormalizationLinkedPlates(well.getPlate()));
+				} else {
+					boolean hasPolishing = ProtocolUtils.getFeatures(well).stream().anyMatch(f -> {
+						long formulaId = f.getCalculationFormulaId();
+						if (formulaId == 0) return false;
+						CalculationFormula formula = FormulaService.getInstance().getFormula(formulaId);
+						return formula != null && "Polishing".equals(formula.getCategory());
+					});
+					if (hasPolishing) {
+						// A polishing feature exists for this plate's protocol: recalc
+						platesToRecalc.addAll(CalculationHookUtils.getNormalizationLinkedPlates(well.getPlate()));
+					}
+				}
 			} else if (ValidationService.isValidationAction(validationArgs.action) && item instanceof Plate) {
 				Plate plate = (Plate) item;
 				// If a plate is not linked to other plates, validation/approval actions do not trigger recalculation.
