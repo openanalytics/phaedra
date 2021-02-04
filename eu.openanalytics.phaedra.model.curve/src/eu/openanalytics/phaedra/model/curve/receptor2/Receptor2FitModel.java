@@ -231,8 +231,11 @@ public class Receptor2FitModel extends AbstractCurveFitModel {
 			double[] weights = null;
 			RObject weight = results.get("weights");
 			if (weight != null) {
-				weights = new double[(int) weight.getData().getLength()];
-				for (int i=0; i<weights.length; i++) weights[i] = weight.getData().getNum(i);
+				weights = new double[accepts.length];
+				int weightIndex = 0;
+				for (int i=0; i < weights.length; i++) {
+					if (accepts[i] > 0) weights[i] = weight.getData().getNum(weightIndex++);
+				}
 			}
 			CurveParameter.setBinaryValue(CurveParameter.find(outParams, "Weights"), weights);
 			
