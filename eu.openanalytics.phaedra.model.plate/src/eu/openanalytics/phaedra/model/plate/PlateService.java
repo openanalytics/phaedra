@@ -775,6 +775,23 @@ public class PlateService extends BaseJPAService {
 	}
 	
 	/**
+	 * Retrieve a list of feature values for a specific well 
+	 * 
+	 * <p>
+	 * Note that this data is <b>not</b> cached. This is a low-level method that 
+	 * should not be called directly.
+	 * </p>
+	 * 
+	 * @param well The Well object
+	 * @return 
+	 * 
+	 */
+	public List<FeatureValue> getWellData(long wellId) {
+		Well well = instance.getWellById(wellId);
+		return featureValueDAO.getValues(well);
+	}
+	
+	/**
 	 * See {@link PlateService#getWellData(List, List))}
 	 * 
 	 * @param wells The wells whose data should be retrieved.
@@ -783,7 +800,7 @@ public class PlateService extends BaseJPAService {
 	public List<FeatureValue> getWellData(List<Well> wells, Feature feature) {
 		return featureValueDAO.getValues(wells, feature);
 	}
-
+	
 	/**
 	 * See {@link PlateService#getWellData(List, List))}
 	 * 

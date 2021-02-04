@@ -66,6 +66,31 @@ public class FeatureValueDAO {
 				+ " Feature " + feature.getId() + "]", FeatureValueDAO.class);
 		return values;
 	}
+	
+	public List<FeatureValue> getValues(Well well) { 
+		long startTime = System.currentTimeMillis();
+
+		String queryString = "select fv.well_id, fv.feature_id,"
+				+ " fv.raw_numeric_value, fv.raw_string_value, fv.normalized_value"
+				+ " from phaedra.hca_feature_value fv"
+//				+ " and fv.well_id in (" + getCommaSeparatedIDs(wells) + ")";
+				+ " where fv.well_id = " + well.getId();
+		
+		List<Feature> featureList = well.getPlate().getExperiment().getProtocol().getProtocolClass().getFeatures();
+
+		List<FeatureValue> values = null;
+		try (Connection conn = getConnection()) {
+			ResultSet resultSet = conn.createStatement().executeQuery(queryString);
+			values = mapValues(resultSet, Arrays.asList(well), featureList);
+		} catch (SQLException e) {
+			throw new PersistenceException(e);
+		}
+
+		long duration = System.currentTimeMillis() - startTime;
+		EclipseLog.debug("FeatureValue lookup in " + duration + "ms"
+				+ " [Well " + well.getId() + "]", FeatureValueDAO.class);
+		return values;
+	}
 
 	public List<FeatureValue> getValues(Well well, List<Feature> features) {
 		long startTime = System.currentTimeMillis();
