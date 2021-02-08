@@ -11,6 +11,7 @@ import org.eclipse.swt.widgets.Control;
 import org.eclipse.ui.IWorkbench;
 import org.eclipse.ui.IWorkbenchPreferencePage;
 
+import eu.openanalytics.phaedra.base.environment.Screening;
 import eu.openanalytics.phaedra.base.ui.gridviewer.layer.GridState;
 import eu.openanalytics.phaedra.model.plate.util.WellProperty;
 import eu.openanalytics.phaedra.ui.plate.Activator;
@@ -32,16 +33,24 @@ public class ValueLayerPreferencePage extends FieldEditorPreferencePage implemen
 
 	@Override
 	protected void createFieldEditors() {
+		String[] additionalValues = new String[0];
+		String additionalValuesString = Screening.getEnvironment().getConfig().getValue("ui.valuelayer.additionalvalues");
+		if (additionalValuesString != null && !additionalValuesString.trim().isEmpty()) additionalValues = additionalValuesString.split(",");
+		
 		WellProperty[] types = WellProperty.values();
-		String[][] labelsAndValues = new String[types.length + 2][2];
+		String[][] labelsAndValues = new String[types.length + additionalValues.length + 2][2];
 		labelsAndValues[0][0] = ValueProvider.VALUE_TYPE_ACTIVE_FEATURE;
 		labelsAndValues[0][1] = ValueKey.create(ValueProvider.VALUE_TYPE_ACTIVE_FEATURE).toIdString();
-		for (int i=0; i<types.length; i++) {
-			labelsAndValues[i+1][0] = types[i].getLabel();
-			labelsAndValues[i+1][1] = ValueKey.create(ValueProvider.VALUE_TYPE_PROPERTY, types[i]).toIdString();
+		for (int i=0; i<additionalValues.length; i++) {
+			labelsAndValues[i+1][0] = additionalValues[i];
+			labelsAndValues[i+1][1] = ValueKey.create(ValueProvider.VALUE_TYPE_FEATURE_BY_NAME, additionalValues[i]).toIdString();
 		}
-		labelsAndValues[types.length+1][0] = ValueProvider.VALUE_TYPE_NONE;
-		labelsAndValues[types.length+1][1] = ValueKey.create(ValueProvider.VALUE_TYPE_NONE).toIdString();
+		for (int i=0; i<types.length; i++) {
+			labelsAndValues[i+additionalValues.length+1][0] = types[i].getLabel();
+			labelsAndValues[i+additionalValues.length+1][1] = ValueKey.create(ValueProvider.VALUE_TYPE_PROPERTY, types[i]).toIdString();
+		}
+		labelsAndValues[types.length+additionalValues.length+1][0] = ValueProvider.VALUE_TYPE_NONE;
+		labelsAndValues[types.length+additionalValues.length+1][1] = ValueKey.create(ValueProvider.VALUE_TYPE_NONE).toIdString();
 
 		addField(new ComboFieldEditor(Prefs.DEFAULT_HEATMAP_LABEL_1,
 				"Default label 1:", labelsAndValues, getFieldEditorParent()));

@@ -6,6 +6,7 @@ import eu.openanalytics.phaedra.model.plate.util.WellProperty;
 import eu.openanalytics.phaedra.model.plate.vo.Well;
 import eu.openanalytics.phaedra.model.protocol.ProtocolService;
 import eu.openanalytics.phaedra.model.protocol.util.Formatters;
+import eu.openanalytics.phaedra.model.protocol.util.ProtocolUtils;
 import eu.openanalytics.phaedra.model.protocol.vo.Feature;
 import eu.openanalytics.phaedra.model.protocol.vo.IFeature;
 
@@ -13,6 +14,7 @@ public class ValueProvider {
 
 	public static final String VALUE_TYPE_ACTIVE_FEATURE = "Active Feature";
 	public static final String VALUE_TYPE_FEATURE = "Feature";
+	public static final String VALUE_TYPE_FEATURE_BY_NAME = "FeatureName";
 	public static final String VALUE_TYPE_PROPERTY = "Well Property";
 	public static final String VALUE_TYPE_NONE = "None";
 	
@@ -23,6 +25,10 @@ public class ValueProvider {
 		case VALUE_TYPE_ACTIVE_FEATURE:
 		case VALUE_TYPE_FEATURE:
 			return getFeatureValue(well, (Feature) key.arg1, (String) key.arg2);
+		case VALUE_TYPE_FEATURE_BY_NAME:
+			Feature feature = ProtocolUtils.getFeatureByName((String) key.arg1, ProtocolUtils.getProtocolClass(well));
+			if (feature == null) return "";
+			return getFeatureValue(well, feature, (String) key.arg2);
 		case VALUE_TYPE_PROPERTY:
 			WellProperty wellProperty = (WellProperty) key.arg1;
 			if (wellProperty == WellProperty.Concentration) {
@@ -61,6 +67,10 @@ public static class ValueKey {
 		public String toString() {
 			if (VALUE_TYPE_FEATURE.equals(valueType)) {
 				String label = ((IFeature) arg1).getName();
+				if (arg2 != null) label += " " + arg2.toString();
+				return label;
+			} else if (VALUE_TYPE_FEATURE_BY_NAME.equals(valueType)) {
+				String label = (String) arg1;
 				if (arg2 != null) label += " " + arg2.toString();
 				return label;
 			} else if (VALUE_TYPE_PROPERTY.equals(valueType)) {
