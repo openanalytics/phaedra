@@ -74,6 +74,8 @@ public class MailService extends BaseJPAService {
 	}
 	
 	public void addSubscriber(String subscriber, String listName) throws MailException {
+		if (subscriber == null || subscriber.trim().isEmpty()) return;
+		if (listName == null || listName.trim().isEmpty()) return;
 		DistributionList list = getList(listName);
 		if (list == null) throw new MailException("Distribution list does not exist: " + listName);
 		list.getSubscribers().add(subscriber);
