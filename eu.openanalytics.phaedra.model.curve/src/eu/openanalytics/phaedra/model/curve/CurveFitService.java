@@ -3,6 +3,7 @@ package eu.openanalytics.phaedra.model.curve;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
@@ -583,7 +584,8 @@ public class CurveFitService extends BaseJPAService {
 				// PHA-861: Let approvers view also the invalidated data
 				.filter(c -> isIgnoreInvalidatedPlateCheck || !PlateValidationStatus.INVALIDATED.matches(c.getPlate()))
 				.flatMap(c -> streamableList(c.getWells()).stream())
-				.filter(w -> isValidDataPoint(w));
+				.filter(w -> isValidDataPoint(w))
+				.sorted(Comparator.comparingLong(Well::getId));
 		
 		List<Well> wells = null;
 		if (grouping == null || grouping.equals(NO_GROUPING)) {
@@ -591,6 +593,7 @@ public class CurveFitService extends BaseJPAService {
 		} else {
 			wells = wellStream
 					.filter(w -> getGrouping(w, feature).equals(grouping))
+					.sorted(Comparator.comparingLong(Well::getId)) // Warning: May be overkill!
 					.collect(Collectors.toList());
 		}
 		
