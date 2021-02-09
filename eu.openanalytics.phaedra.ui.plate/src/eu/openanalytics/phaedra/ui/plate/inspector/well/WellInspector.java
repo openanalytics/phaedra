@@ -65,6 +65,7 @@ import eu.openanalytics.phaedra.model.plate.vo.Compound;
 import eu.openanalytics.phaedra.model.plate.vo.Plate;
 import eu.openanalytics.phaedra.model.plate.vo.Well;
 import eu.openanalytics.phaedra.model.protocol.ProtocolService;
+import eu.openanalytics.phaedra.model.protocol.util.FeatureGroupManager;
 import eu.openanalytics.phaedra.model.protocol.util.Formatters;
 import eu.openanalytics.phaedra.model.protocol.util.GroupType;
 import eu.openanalytics.phaedra.model.protocol.util.ProtocolUtils;
@@ -286,8 +287,8 @@ public class WellInspector extends DecoratedView {
 		treeViewer.setInput("Loading...");
 
 		JobUtils.runUserJob(monitor -> {
-			// All feature values will be listed in the table, so load the data eagerly.
-			List<Feature> features = PlateUtils.getFeatures(currentWell);
+			List<Feature> features = PlateUtils.getFeatures(currentWell)
+					.stream().filter(ProtocolUtils.KEY_FEATURES).collect(Collectors.toList());
 			WellDataAccessor.fetchFeatureValues(currentWell, features, true);
 
 			if (monitor.isCanceled()) return;
@@ -361,8 +362,10 @@ public class WellInspector extends DecoratedView {
 		public Object[] getElements(Object inputElement) {
 			if (inputElement instanceof Well) {
 				pClass = PlateUtils.getProtocolClass((Well) inputElement);
-				List<FeatureGroup> fgs = ProtocolService.getInstance().getAllFeatureGroups(pClass, GroupType.WELL);
-				return fgs.toArray();
+//				List<FeatureGroup> fgs = ProtocolService.getInstance().getAllFeatureGroups(pClass, GroupType.WELL);
+//				return fgs.toArray();
+				FeatureGroup fg = ProtocolService.getInstance().getFeatureGroup(pClass, GroupType.WELL, FeatureGroupManager.FEATURE_GROUP_KEY);
+				return new FeatureGroup[] { fg };
 			}
 			if (inputElement instanceof String) {
 				return new Object[] { inputElement };
