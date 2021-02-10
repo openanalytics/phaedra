@@ -8,6 +8,8 @@ import java.awt.Stroke;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Rectangle2D;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 
 import org.eclipse.jface.preference.IPreferenceStore;
@@ -169,6 +171,9 @@ public class CrcChartFactory {
 
 		final int dataPointSize = prefStore.getInt(Prefs.CRC_POINT_SIZE);
 		
+		CrcChartItem minWItem = Collections.min((List<CrcChartItem>)acceptedPoints.getItems(), Comparator.comparing(item -> item.getWeight()));
+		CrcChartItem maxWItem = Collections.max((List<CrcChartItem>)acceptedPoints.getItems(), Comparator.comparing(item -> item.getWeight()));
+		
 		XYLineAndShapeRenderer pointRenderer = new MultiSelectRenderer(false, true) {
 			private static final long serialVersionUID = 9136997925956594125L;
 
@@ -181,9 +186,13 @@ public class CrcChartFactory {
 					int x = (int) plot.getDomainAxis().valueToJava2D(cItem.getXValue(), dataArea, plot.getDomainAxisEdge());
 					int y = (int) plot.getRangeAxis().valueToJava2D(cItem.getYValue(), dataArea, plot.getRangeAxisEdge());
 					
-					double weight = 0.3 + (cItem.getWeight() * 0.7);
-					int weightedSize = Math.max(1, (int) Math.round(weight * dataPointSize));
-					Shape shape = new Ellipse2D.Float(x-weightedSize, y-weightedSize, weightedSize * 2, weightedSize * 2);
+					float weightedSize = dataPointSize;
+					if (maxWItem.getWeight() - minWItem.getWeight() > 0) {
+						// Normalise the weights between [2.0, dataPointSize] so that the tukey R plot matches the Phaedra compound view chart
+						weightedSize = (float) (((dataPointSize - 2.0) * ((cItem.getWeight() - minWItem.getWeight()) / (maxWItem.getWeight() - minWItem.getWeight()))) + 2.0);
+					}
+					weightedSize = weightedSize * 2.5f;
+					Shape shape = new Ellipse2D.Float(x-weightedSize, y-weightedSize, weightedSize, weightedSize);
 					
 					g2.setStroke(new BasicStroke());
 					g2.setColor(getColor(Prefs.CRC_POINT_COLOR_ACCEPTED));
