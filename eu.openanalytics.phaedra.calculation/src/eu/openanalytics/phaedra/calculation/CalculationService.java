@@ -5,8 +5,10 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.regex.Matcher;
@@ -18,6 +20,8 @@ import javax.script.ScriptException;
 import org.eclipse.jface.dialogs.Dialog;
 import org.eclipse.jface.window.Window;
 import org.eclipse.swt.widgets.Shell;
+
+import com.google.common.collect.Sets;
 
 import eu.openanalytics.phaedra.base.event.ModelEvent;
 import eu.openanalytics.phaedra.base.event.ModelEventService;
@@ -527,7 +531,42 @@ public class CalculationService {
 							return (p != plate && matcher.matches() && matcher.group(1).equals(matchValue));
 						})
 						.collect(Collectors.toList());
-		});
+		}),
+		
+		AnnotationFeature("Multiplo plates are identified by an annotation feature which is parsed during the data capture process.",
+			plate -> {
+				Experiment plateExperiment = plate.getExperiment();
+				
+				String annotationName =  plateExperiment.getMultiploParameter();
+				Feature annotationFeature = ProtocolUtils.getFeatureByName(annotationName, plateExperiment.getProtocol().getProtocolClass());
+				
+				if (annotationFeature != null) {
+					Set<String> annotationFeatureValues = PlateService.getInstance().getWellData(plate, Arrays.asList(annotationFeature)).stream()
+						.map(afv -> afv.getRawStringValue())
+						.collect(Collectors.toSet()); 
+				
+					return PlateService.getInstance().getPlates(plateExperiment).stream()
+							.filter(p -> p != plate)
+							.filter(p -> {
+								// Plate are only multiplo if the plates contain the same annotation feature raw value
+								Set<String> featureValues = PlateService.getInstance().getWellData(p, Arrays.asList(annotationFeature)).stream()
+										.map(afv -> afv.getRawStringValue())
+										.collect(Collectors.toSet()); 
+								
+								Set<String> result = Sets.intersection(annotationFeatureValues, featureValues); 
+								if (result == null 
+										|| (result.size() == 1 && result.contains("null"))
+										|| result.isEmpty()) {
+									return false;
+								} else {
+									return true;
+								}
+							})
+							.collect(Collectors.toList());
+				} else {
+					return Collections.emptyList();
+				}
+			});
 		
 		private String description;
 		private Function<Plate, List<Plate>> multiploPlateGetter;
