@@ -2,10 +2,13 @@ package eu.openanalytics.phaedra.link.platedef.template.link;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.function.Function;
 
 import org.eclipse.swt.widgets.Shell;
+
+import com.google.common.collect.Sets;
 
 import eu.openanalytics.phaedra.base.util.misc.NumberUtils;
 import eu.openanalytics.phaedra.base.util.misc.StringUtils;
@@ -113,8 +116,22 @@ public class TemplateLinkSource extends AbstractDefinitionSource {
 		}
 		
 		AnnotationService.getInstance().applyAnnotations(plate,
-				well -> templateGetter.apply(well).getAnnotations().keySet(),
-				(well, ann) -> templateGetter.apply(well).getAnnotations().get(ann)
+				well -> { 
+					WellTemplate wellTemplate = templateGetter.apply(well);
+					if (wellTemplate != null) {
+						return wellTemplate.getAnnotations().keySet();
+					} else {
+						return Collections.emptySet();
+					}
+				},
+				(well, ann) -> { 
+					WellTemplate wellTemplate = templateGetter.apply(well);
+					if (wellTemplate != null) {
+						return templateGetter.apply(well).getAnnotations().get(ann);
+					} else {
+						return null;
+					}
+				}
 		);
 		
 		String plateInfo = plate.getInfo();
