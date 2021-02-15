@@ -1,8 +1,9 @@
 package eu.openanalytics.phaedra.datacapture.store.persist;
 
 import java.io.IOException;
-import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import eu.openanalytics.phaedra.base.environment.GenericEntityService;
 import eu.openanalytics.phaedra.base.fs.store.IFileStore;
@@ -19,33 +20,42 @@ import eu.openanalytics.phaedra.model.plate.vo.Plate;
 import eu.openanalytics.phaedra.model.plate.vo.Well;
 import eu.openanalytics.phaedra.model.protocol.util.ProtocolUtils;
 import eu.openanalytics.phaedra.model.protocol.vo.Feature;
+import eu.openanalytics.phaedra.model.protocol.vo.ProtocolClass;
 
 public class WellDataPersistor extends BaseDataPersistor {
 
 	@Override
 	public void persist(IFileStore store, Plate plate) throws DataCaptureException, IOException {
-		// Prevent JPA deadlock: loop through all wells and features inside a lock to ensure they are cached.
+		final ProtocolClass pClass = ProtocolUtils.getProtocolClass(plate);
+		final String[] featureNames = getNames(store, DefaultDataCaptureStore.WELL_DATA_PREFIX);
+		final Map<String, Feature> featureMapping = new HashMap<>();
+		
+		// Run this in a EM-locked block to avoid JPA lazy-loading issues
 		GenericEntityService.getInstance().runInLock(() -> {
 			for (Well w: plate.getWells()) w.getWellType();
-			for (Feature f: PlateUtils.getFeatures(plate)) f.getDisplayName();
+			for (String fName: featureNames) {
+				Feature f = ProtocolUtils.getFeatureByName(fName, pClass);
+				if (f == null) {
+					EclipseLog.warn(String.format("Feature mapping failure: %s in %s", fName, pClass), Activator.PLUGIN_ID);
+				} else {
+					featureMapping.put(fName, f);
+				}
+			}
 			return null;
 		});
 		
 		// Retrieve existing well data, if any.
 		List<FeatureValue> existingData = PlateService.getInstance().getWellData(plate);
 		
-		String[] wellDatasetNames = getNames(store, DefaultDataCaptureStore.WELL_DATA_PREFIX);
-		EclipseLog.info(String.format("Persisting %d welldata sets for %s", wellDatasetNames.length, plate), Activator.PLUGIN_ID);
-		
-		for (String featureName: getNames(store, DefaultDataCaptureStore.WELL_DATA_PREFIX)) {
+		for (String featureName: featureNames) {
 			Object data = store.readValue(DefaultDataCaptureStore.WELL_DATA_PREFIX + featureName);
-			FeatureValueGrid dataGrid = createValueGrid(plate, featureName, data, existingData);
+			FeatureValueGrid dataGrid = createValueGrid(plate, featureMapping.get(featureName), data, existingData);
 			
-			if (dataGrid == null) continue;
+			if (dataGrid == null) {
+				EclipseLog.warn(String.format("Skipping null dataGrid: %s", featureName), Activator.PLUGIN_ID);
+				continue;
+			}
 			if (dataGrid.feature.isNumeric()) {
-				boolean allNaN = Arrays.stream(dataGrid.getNumericValues()).allMatch(d -> Double.isNaN(d));
-				if (allNaN) EclipseLog.warn(String.format("Full-NaN dataset encountered: %s for %s", featureName, plate), Activator.PLUGIN_ID);
-				
 				PlateService.getInstance().updateWellDataRaw(plate, dataGrid.feature, dataGrid.getNumericValues(), existingData.isEmpty());
 			} else {
 				PlateService.getInstance().updateWellDataRaw(plate, dataGrid.feature, dataGrid.getStringValues(), existingData.isEmpty());
@@ -56,8 +66,8 @@ public class WellDataPersistor extends BaseDataPersistor {
 		CalculationService.getInstance().getAccessor(plate).reset();
 	}
 	
-	private FeatureValueGrid createValueGrid(Plate plate, String featureName, Object data, List<FeatureValue> existingData) {
-		Feature feature = ProtocolUtils.getFeatureByName(featureName, ProtocolUtils.getProtocolClass(plate));
+	private FeatureValueGrid createValueGrid(Plate plate, Feature feature, Object data, List<FeatureValue> existingData) {
+		if (plate == null) return null;
 		if (feature == null) return null;
 		
 		FeatureValueGrid grid = new FeatureValueGrid(plate, feature, existingData);
