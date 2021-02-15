@@ -478,7 +478,8 @@ private static ImageRenderService instance = new ImageRenderService();
 			} catch (Exception e) {
 				throw new IOException("Failed to obtain image channel for plate " + plate, e);
 			} finally {
-				imageChannelPool.returnObject(plate, channel);
+				if (channel != null) 
+					imageChannelPool.returnObject(plate, channel);
 			}
 			codestreamCache.put(key, csIndex);
 		}
