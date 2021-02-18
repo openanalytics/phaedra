@@ -15,6 +15,7 @@ import org.eclipse.core.runtime.SubMonitor;
 import eu.openanalytics.phaedra.base.environment.GenericEntityService;
 import eu.openanalytics.phaedra.base.security.SecurityService;
 import eu.openanalytics.phaedra.base.util.CollectionUtils;
+import eu.openanalytics.phaedra.base.util.io.FileUtils;
 import eu.openanalytics.phaedra.base.util.misc.EclipseLog;
 import eu.openanalytics.phaedra.base.util.misc.NumberUtils;
 import eu.openanalytics.phaedra.calculation.CalculationService;
@@ -139,6 +140,13 @@ public class DataCapturer {
 			
 			ctx.setActiveModule(null);
 			ctx.getLogger().completed(task);
+			
+			if (task.getParameters().containsKey("PostCaptureDestination")) {
+				String destinationFolder = (String) task.getParameters().get("PostCaptureDestination");
+				FileUtils.copy(task.getSource(), destinationFolder + "/" + FileUtils.getName(task.getSource()));
+				FileUtils.deleteRecursive(task.getSource());
+			}
+			
 			return Arrays.stream(ctx.getReadings()).collect(Collectors.toList());
 			
 		} catch (Throwable e) {
