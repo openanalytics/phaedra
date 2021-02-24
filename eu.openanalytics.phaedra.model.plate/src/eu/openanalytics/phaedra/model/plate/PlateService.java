@@ -286,6 +286,20 @@ public class PlateService extends BaseJPAService {
 				.filter(p -> SecurityService.getInstance().check(Permissions.PLATE_OPEN, p))
 				.collect(Collectors.toList());
 	}
+	
+	/**
+	 * Get a list of all plates that match the given barcode.
+	 * 
+	 * @param barcode The barcode of a plate.
+	 * @return A list of matching plates.
+	 */
+	public List<Plate> getPlates(String barcode) {
+		String query = "select p from Plate p where p.barcode = ?1";
+		barcode = StringUtils.trim(barcode);
+		return streamableList(getList(query, Plate.class, barcode)).stream()
+				.filter(p -> SecurityService.getInstance().check(Permissions.PLATE_OPEN, p))
+				.collect(Collectors.toList());
+	}
 
 	/**
 	 * Retrieve a plate by its primary ID.

@@ -20,6 +20,7 @@ import eu.openanalytics.phaedra.base.event.ModelEventService;
 import eu.openanalytics.phaedra.base.event.ModelEventType;
 import eu.openanalytics.phaedra.model.plate.vo.Compound;
 import eu.openanalytics.phaedra.model.plate.vo.Plate;
+import eu.openanalytics.phaedra.model.plate.vo.Well;
 import eu.openanalytics.phaedra.validation.action.compound.InvalidateCompoundAction;
 import eu.openanalytics.phaedra.validation.action.compound.ResetCompoundValidationAction;
 import eu.openanalytics.phaedra.validation.action.compound.ValidateCompoundAction;
@@ -158,6 +159,61 @@ public class ValidationService {
 		} catch (SQLException e) {
 			throw new PersistenceException(e);
 		}
+	}
+	
+	/**
+	 * Get well status string value
+	 * 
+	 * @param well
+	 * @return
+	 */
+	public String getWellStatus(Well well) {
+		String name = WellStatus.getByCode(well.getStatus()).name();
+		return name;
+	}
+	
+	/**
+	 * Get plate calculation status string value
+	 * 
+	 * @param plate
+	 * @return
+	 */
+	public String getPlateCalcStatus(Plate plate) {
+		String name = PlateCalcStatus.getByCode(plate.getCalculationStatus()).name();
+		return name;
+	}
+	
+	/**
+	 * Get plate validation status string value
+	 * 
+	 * @param plate
+	 * @return
+	 */
+	public String getPlateValidationStatus(Plate plate) {
+		String name = PlateValidationStatus.getByCode(plate.getValidationStatus()).name();
+		return name;
+	}
+	
+	/**
+	 * Get plate approval status string value
+	 * 
+	 * @param plate
+	 * @return
+	 */
+	public String getPlateApprovalStatus(Plate plate) {
+		String name = PlateApprovalStatus.getByCode(plate.getApprovalStatus()).name();
+		return name;
+	}
+	
+	/**
+	 * Get plate upload status string value
+	 * 
+	 * @param plate
+	 * @return
+	 */
+	public String getPlateUploadStatus(Plate plate) {
+		String name = PlateUploadStatus.getByCode(plate.getUploadStatus()).name();
+		return name;
 	}
 
 	public static class PlateStatus {
