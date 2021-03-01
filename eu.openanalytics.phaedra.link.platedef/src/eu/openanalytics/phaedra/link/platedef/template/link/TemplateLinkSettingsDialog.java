@@ -1,6 +1,7 @@
 package eu.openanalytics.phaedra.link.platedef.template.link;
 
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
@@ -179,6 +180,8 @@ public class TemplateLinkSettingsDialog extends PlateLinkSettingsDialog {
 		try {
 			String[] ids = PlateDefinitionService.getInstance().getTemplateManager().getTemplateIds(selectedProtocolClassId)
 					.stream().toArray(i -> new String[i]);
+			Arrays.sort(ids);
+			
 			templatesCombo.setItems(ids);
 			if (ids.length > 0) {
 				templatesCombo.select(0);
