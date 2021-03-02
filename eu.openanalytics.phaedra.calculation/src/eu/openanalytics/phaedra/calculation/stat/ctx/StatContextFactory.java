@@ -26,7 +26,8 @@ import eu.openanalytics.phaedra.model.subwell.SubWellService;
 public class StatContextFactory {
 
 	public static IStatContext createContext(StatQuery query) {
-		if (query.getStat().startsWith("pearson") || query.getStat().startsWith("spearman")) return createMultiploContext(query);
+		if (query.getStat() != null && (query.getStat().startsWith("pearson") || query.getStat().startsWith("spearman")))
+			return createMultiploContext(query);
 		else if (query.getFeature() instanceof Feature) return createWellFeatureContext(query);
 		else if (query.getFeature() instanceof SubWellFeature) return createSubWellFeatureContext(query);
 		return null;
