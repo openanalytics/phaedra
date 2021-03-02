@@ -21,7 +21,10 @@ import org.eclipse.jface.viewers.StructuredSelection;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.custom.CTabFolder;
 import org.eclipse.swt.custom.CTabItem;
+import org.eclipse.swt.events.SelectionAdapter;
+import org.eclipse.swt.events.SelectionEvent;
 import org.eclipse.swt.layout.FillLayout;
+import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Menu;
@@ -43,6 +46,7 @@ import eu.openanalytics.phaedra.base.ui.gridviewer.GridViewerUtils;
 import eu.openanalytics.phaedra.base.ui.gridviewer.layer.GridLayerSupport;
 import eu.openanalytics.phaedra.base.ui.gridviewer.layer.IGridLayer;
 import eu.openanalytics.phaedra.base.ui.gridviewer.layer.MultiGridLayerSupport;
+import eu.openanalytics.phaedra.base.ui.icons.IconManager;
 import eu.openanalytics.phaedra.base.ui.richtableviewer.RichTableViewer;
 import eu.openanalytics.phaedra.base.ui.util.copy.CopyableDecorator;
 import eu.openanalytics.phaedra.base.ui.util.misc.AsyncDataLoader;
@@ -54,6 +58,7 @@ import eu.openanalytics.phaedra.base.ui.util.viewer.AsyncDataViewerInput;
 import eu.openanalytics.phaedra.base.util.misc.Properties;
 import eu.openanalytics.phaedra.base.util.misc.SelectionProviderIntermediate;
 import eu.openanalytics.phaedra.base.util.misc.SelectionUtils;
+import eu.openanalytics.phaedra.base.util.threading.JobUtils;
 import eu.openanalytics.phaedra.calculation.CalculationService;
 import eu.openanalytics.phaedra.calculation.PlateDataAccessor;
 import eu.openanalytics.phaedra.model.plate.PlateService;
@@ -65,6 +70,7 @@ import eu.openanalytics.phaedra.model.protocol.vo.ProtocolClass;
 import eu.openanalytics.phaedra.ui.partsettings.decorator.SettingsDecorator;
 import eu.openanalytics.phaedra.ui.partsettings.utils.PartSettingsUtils;
 import eu.openanalytics.phaedra.ui.plate.cmd.BrowseWells;
+import eu.openanalytics.phaedra.ui.plate.cmd.RefreshPlates;
 import eu.openanalytics.phaedra.ui.plate.grid.PlateContentProvider;
 import eu.openanalytics.phaedra.ui.plate.grid.layer.HeatmapLayer;
 import eu.openanalytics.phaedra.ui.plate.grid.layer.MultiFeatureLayer;
@@ -147,7 +153,7 @@ public class PlateBrowser extends DecoratedEditor {
 				if (eventElements == null) {
 					super.updateElements(currentElements, eventElements, forceUpdateData);
 				}
-				if (eventElements.length > 0) {
+				else if (eventElements.length > 0) {
 					VOEditorInput input = (VOEditorInput)getEditorInput();
 					if (eventElements[0] instanceof Plate) {
 						for (final Object eventElement : eventElements) {
@@ -228,8 +234,31 @@ public class PlateBrowser extends DecoratedEditor {
 		container.setLayout(new FillLayout());
 		tableTab.setControl(container);
 
-		tableViewer = new RichTableViewer(container, SWT.NONE, getClass().getSimpleName(),
-				customColumnSupport, true );
+		tableViewer = new RichTableViewer(container, SWT.NONE, getClass().getSimpleName(), customColumnSupport, true ) {
+			@Override
+			protected void addFilters(Composite parent) {
+				addTextSearch(parent);
+				
+				final Button refreshBtn = new Button(parent, SWT.PUSH);
+				refreshBtn.setImage(IconManager.getIconImage("refresh.png"));
+				refreshBtn.setToolTipText("Refresh Plates");
+				refreshBtn.addSelectionListener(new SelectionAdapter() {
+					@Override
+					public void widgetSelected(final SelectionEvent e) {
+						if (PlateBrowser.this.viewerInput.isDisposed()) return;
+						List<Plate> plates = PlateBrowser.this.viewerInput.getBaseElements();
+						if (plates.isEmpty()) return;
+						
+						JobUtils.runBackgroundJob(() -> {
+							RefreshPlates.execute(plates);
+							Display.getDefault().asyncExec(() -> {
+								PlateBrowser.this.viewerInput.reloadElements(true);
+							});
+						});
+					}
+				});
+			}
+		};
 		tableViewer.setContentProvider(new ArrayContentProvider());
 		tableViewer.applyColumnConfig(PlateTableColumns.configureColumns(this.dataLoader, false, true));
 		tableViewer.setDefaultSearchColumn("Barcode");
