@@ -4,7 +4,6 @@ import org.eclipse.jface.layout.GridDataFactory;
 import org.eclipse.jface.layout.GridLayoutFactory;
 import org.eclipse.jface.preference.IPreferenceStore;
 import org.eclipse.swt.SWT;
-import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Group;
@@ -26,9 +25,6 @@ public class PreferencePage extends org.eclipse.jface.preference.PreferencePage 
 	private Label heapSizeLbl;
 	private Text defaultTTLTxt;
 	private Text defaultTTITxt;
-	private Button diskCachingBtn;
-	private Text maxDiskSizeTxt;
-	private Text diskBufferSizeTxt;
 	
 	@Override
 	public void init(IWorkbench workbench) {
@@ -62,24 +58,6 @@ public class PreferencePage extends org.eclipse.jface.preference.PreferencePage 
 		defaultTTITxt = new Text(heapGroup, SWT.BORDER);
 		GridDataFactory.fillDefaults().grab(true, false).applyTo(defaultTTITxt);
 		
-		Group diskGroup = new Group(container, SWT.NONE);
-		diskGroup.setText("Disk");
-		GridDataFactory.fillDefaults().grab(true, false).applyTo(diskGroup);
-		GridLayoutFactory.fillDefaults().numColumns(2).margins(5, 5).applyTo(diskGroup);
-		
-		diskCachingBtn = new Button(diskGroup, SWT.CHECK);
-		diskCachingBtn.setText("Enable disk caching");
-		diskCachingBtn.addListener(SWT.Selection, e -> toggleDiskCaching());
-		GridDataFactory.fillDefaults().span(2,1).applyTo(diskCachingBtn);
-		
-		new Label(diskGroup, SWT.NONE).setText("Max size (MB):");
-		maxDiskSizeTxt = new Text(diskGroup, SWT.BORDER);
-		GridDataFactory.fillDefaults().grab(true, false).applyTo(maxDiskSizeTxt);
-		
-		new Label(diskGroup, SWT.NONE).setText("Buffer size (MB):");
-		diskBufferSizeTxt = new Text(diskGroup, SWT.BORDER);
-		GridDataFactory.fillDefaults().grab(true, false).applyTo(diskBufferSizeTxt);
-		
 		new Label(container, SWT.NONE).setText("Note: a restart is required to apply changes.");
 		
 		initValues();
@@ -90,17 +68,7 @@ public class PreferencePage extends org.eclipse.jface.preference.PreferencePage 
 		maxHeapSizeTxt.setSelection(Prefs.getInt(Prefs.CACHE_HEAP_PCT));
 		defaultTTLTxt.setText(String.valueOf(Prefs.getInt(Prefs.DEFAULT_CACHE_TTL)));
 		defaultTTITxt.setText(String.valueOf(Prefs.getInt(Prefs.DEFAULT_CACHE_TTI)));
-		diskCachingBtn.setSelection(Prefs.getBoolean(Prefs.DEFAULT_CACHE_USE_DISK));
-		maxDiskSizeTxt.setText(String.valueOf(Prefs.getInt(Prefs.CACHE_DISK_SIZE)));
-		diskBufferSizeTxt.setText(String.valueOf(Prefs.getInt(Prefs.CACHE_DISK_BUFFER_SIZE)));
-		toggleDiskCaching();
 		calculateHeapSize();
-	}
-	
-	private void toggleDiskCaching() {
-		boolean enabled = diskCachingBtn.getSelection();
-		maxDiskSizeTxt.setEnabled(enabled);
-		diskBufferSizeTxt.setEnabled(enabled);
 	}
 	
 	private void calculateHeapSize() {
@@ -118,10 +86,6 @@ public class PreferencePage extends org.eclipse.jface.preference.PreferencePage 
 		maxHeapSizeTxt.setSelection(store.getDefaultInt(Prefs.CACHE_HEAP_PCT));
 		defaultTTLTxt.setText(String.valueOf(store.getDefaultInt(Prefs.DEFAULT_CACHE_TTL)));
 		defaultTTITxt.setText(String.valueOf(store.getDefaultInt(Prefs.DEFAULT_CACHE_TTI)));
-		diskCachingBtn.setSelection(store.getDefaultBoolean(Prefs.DEFAULT_CACHE_USE_DISK));
-		maxDiskSizeTxt.setText(String.valueOf(store.getDefaultInt(Prefs.CACHE_DISK_SIZE)));
-		diskBufferSizeTxt.setText(String.valueOf(store.getDefaultInt(Prefs.CACHE_DISK_BUFFER_SIZE)));
-		toggleDiskCaching();
 		calculateHeapSize();
 		super.performDefaults();
 	}
@@ -132,9 +96,6 @@ public class PreferencePage extends org.eclipse.jface.preference.PreferencePage 
 		store.setValue(Prefs.CACHE_HEAP_PCT, Integer.parseInt(maxHeapSizeTxt.getText()));
 		store.setValue(Prefs.DEFAULT_CACHE_TTL, Integer.parseInt(defaultTTLTxt.getText()));
 		store.setValue(Prefs.DEFAULT_CACHE_TTI, Integer.parseInt(defaultTTITxt.getText()));
-		store.setValue(Prefs.DEFAULT_CACHE_USE_DISK, diskCachingBtn.getSelection());
-		store.setValue(Prefs.CACHE_DISK_SIZE, Integer.parseInt(maxDiskSizeTxt.getText()));
-		store.setValue(Prefs.CACHE_DISK_BUFFER_SIZE, Integer.parseInt(diskBufferSizeTxt.getText()));
 		return true;
 	}
 	

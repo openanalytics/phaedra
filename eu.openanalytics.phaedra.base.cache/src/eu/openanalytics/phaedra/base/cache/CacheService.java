@@ -3,20 +3,17 @@ package eu.openanalytics.phaedra.base.cache;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
+import eu.openanalytics.phaedra.base.cache.impl.EhCacheHeap;
+import eu.openanalytics.phaedra.base.cache.prefs.Prefs;
+import eu.openanalytics.phaedra.base.util.misc.EclipseLog;
 import net.sf.ehcache.Cache;
 import net.sf.ehcache.CacheManager;
 import net.sf.ehcache.Status;
 import net.sf.ehcache.config.CacheConfiguration;
 import net.sf.ehcache.config.Configuration;
 import net.sf.ehcache.config.MemoryUnit;
-import net.sf.ehcache.config.PersistenceConfiguration;
-import net.sf.ehcache.config.PersistenceConfiguration.Strategy;
 import net.sf.ehcache.config.SizeOfPolicyConfiguration;
 import net.sf.ehcache.store.MemoryStoreEvictionPolicy;
-import eu.openanalytics.phaedra.base.cache.impl.EhCacheDisk;
-import eu.openanalytics.phaedra.base.cache.impl.EhCacheHeap;
-import eu.openanalytics.phaedra.base.cache.prefs.Prefs;
-import eu.openanalytics.phaedra.base.util.misc.EclipseLog;
 
 /**
  * <p>Manages all the caches in Phaedra.</p>
@@ -44,7 +41,6 @@ public class CacheService {
 	private Map<String, ICache> cacheMap;
 	
 	private long maxHeapSizeBytes;
-	private long maxDiskSizeBytes;
 	
 	private CacheService() {
 		cacheMap = new ConcurrentHashMap<>();
@@ -53,7 +49,6 @@ public class CacheService {
 		heapPct = Math.max(Math.min(heapPct, CACHE_HEAP_PCT_MAX), CACHE_HEAP_PCT_MIN);
 		
 		maxHeapSizeBytes = (long) (Runtime.getRuntime().maxMemory() * heapPct);
-		maxDiskSizeBytes = ((long) Prefs.getInt(Prefs.CACHE_DISK_SIZE)) * 1024 * 1024;
 		
 		// Create the CacheManager that will create (byte)size based caches.
 		Configuration config = new Configuration()
@@ -61,7 +56,6 @@ public class CacheService {
 			.maxBytesLocalHeap(maxHeapSizeBytes, MemoryUnit.BYTES)
 			.sizeOfPolicy(new SizeOfPolicyConfiguration().maxDepth(5000))
 		;
-		if (maxDiskSizeBytes > 0) config.maxBytesLocalDisk(maxDiskSizeBytes, MemoryUnit.BYTES);
 
 		cacheManager = CacheManager.newInstance(config);
 
@@ -78,8 +72,9 @@ public class CacheService {
 		return maxHeapSizeBytes;
 	}
 	
+	@Deprecated
 	public long getMaxDiskSizeBytes() {
-		return maxDiskSizeBytes;
+		return 0l;
 	}
 	
 	/**
@@ -189,20 +184,12 @@ public class CacheService {
 			cacheConfiguration.maxBytesLocalHeap(config.maxBytes, MemoryUnit.BYTES);
 		}
 		
-		boolean diskStoreEnabled = config.useDisk && maxDiskSizeBytes > 0;
-		if (diskStoreEnabled) {
-			cacheConfiguration
-				.diskSpoolBufferSizeMB(Prefs.getInt(Prefs.CACHE_DISK_BUFFER_SIZE))
-				.persistence(new PersistenceConfiguration().strategy(Strategy.LOCALTEMPSWAP));
-		} else {
-			// Deprecated??? It's the only way to disable disk overflow for an individual cache... persistence strategy NONE doesn't work.
-			cacheConfiguration.overflowToDisk(false);
-		}
+		// Deprecated??? It's the only way to disable disk overflow for an individual cache... persistence strategy NONE doesn't work.
+		cacheConfiguration.overflowToDisk(false);
 		
 		Cache cache = new Cache(cacheConfiguration);
 		cacheManager.addCache(cache);
 		
-		if (diskStoreEnabled) return new EhCacheDisk(config.name, cache);
-		else return new EhCacheHeap(config.name, cache);
+		return new EhCacheHeap(config.name, cache);
 	}
 }
