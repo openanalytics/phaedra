@@ -5,6 +5,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 
+import eu.openanalytics.phaedra.base.environment.GenericEntityService;
 import eu.openanalytics.phaedra.base.fs.store.IFileStore;
 import eu.openanalytics.phaedra.calculation.CalculationService;
 import eu.openanalytics.phaedra.calculation.CalculationService.CalculationTrigger;
@@ -24,6 +25,12 @@ public class SubWellDataPersistor extends BaseDataPersistor {
 
 	@Override
 	public void persist(IFileStore store, Plate plate) throws DataCaptureException, IOException {
+		// Run this in a EM-locked block to avoid JPA concurrency issues: make sure plate.getWells() is not lazy.
+		GenericEntityService.getInstance().runInLock(() -> {
+			for (Well w: plate.getWells()) w.getWellType();
+			return null;
+		});
+		
 		String[] keys = getNames(store, DefaultDataCaptureStore.WELL_SWDATA_PREFIX);
 
 		String[] featureNames = Arrays.stream(keys)
