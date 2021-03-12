@@ -484,19 +484,32 @@ public class CalculationService {
 		
 		AllPlates("All plates of the experiment form a single pool of multiplo plates.",
 				(plate) -> {
-					List<String> nrs = PlateService.streamableList(plate.getCompounds()).stream()
+					Set<String> nrs = PlateService.streamableList(plate.getCompounds()).stream()
 							.map(c -> c.getNumber())
-							.collect(Collectors.toList());
+							.collect(Collectors.toSet());
 					return PlateService.getInstance().getPlates(plate.getExperiment()).stream()
 						.filter(p -> p != plate)
 						.filter(p -> {
 							// Non-compound plates should be considered multiplo always.
-							if (nrs.isEmpty() && p.getCompounds().isEmpty()) return true;
-							// Compound plates are only multiplo if they share a compound nr.
-							for (Compound c: p.getCompounds()) {
-								if (nrs.contains(c.getNumber())) return true;
+							if (nrs.isEmpty() 
+									&& p.getCompounds().isEmpty()) 
+								return true;
+
+							// Compound plates are only multiplo if they share all compound numbers.
+							Set<String> pCompoundNrs = PlateService.streamableList(p.getCompounds()).stream()
+									.map(c -> c.getNumber())
+									.collect(Collectors.toSet());
+							
+							if (pCompoundNrs.containsAll(nrs) 
+									&& nrs.containsAll(pCompoundNrs)) {
+								return true;
 							}
 							return false;
+							
+//							for (Compound c: p.getCompounds()) {
+//								if (nrs.contains(c.getNumber())) return true;
+//							}
+//							return false;
 						})
 						.collect(Collectors.toList());
 				}),
@@ -549,18 +562,27 @@ public class CalculationService {
 							.filter(p -> p != plate)
 							.filter(p -> {
 								// Plate are only multiplo if the plates contain the same annotation feature raw value
-								Set<String> featureValues = PlateService.getInstance().getWellData(p, Arrays.asList(annotationFeature)).stream()
-										.map(afv -> afv.getRawStringValue())
+								Set<String> featureValues = PlateService.getInstance().getWellData(p, Arrays.asList(annotationFeature))
+										.stream()
+										.map(fv -> fv.getRawStringValue())
 										.collect(Collectors.toSet()); 
 								
-								Set<String> result = Sets.intersection(annotationFeatureValues, featureValues); 
-								if (result == null 
-										|| (result.size() == 1 && result.contains("null"))
-										|| result.isEmpty()) {
-									return false;
-								} else {
+								if (annotationFeatureValues.containsAll(featureValues) 
+										&& featureValues.containsAll(annotationFeatureValues)) {
 									return true;
 								}
+								return false;
+								
+//								Set<String> result = Sets.intersection(annotationFeatureValues, featureValues);
+//								if (result == null 
+//										|| (result.size() == 1 && result.contains("null"))
+//										|| result.isEmpty()
+//										|| result.size() != annotationFeatureValues.size()
+//										|| result.size() != featureValues.size()) {
+//									return false;
+//								} else {
+//									return true;
+//								}
 							})
 							.collect(Collectors.toList());
 				} else {
