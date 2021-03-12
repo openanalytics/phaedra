@@ -24,7 +24,9 @@ public class PersistentPlateStats {
 
 	public final static PersistentPlateStats EMPTY_STATS = new PersistentPlateStats();
 
+	//TODO: add rubust z-prime
 	public final static String[] FEATURE_STATS = {"zprime","sb","sn"};
+	//TODO: remove skewness and kurtosis
 	public final static String[] CONTROL_STATS = {
 		"mean","stdev","median","min","max",
 		"skewness","kurtosis","cv","count"};
