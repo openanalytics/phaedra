@@ -193,7 +193,12 @@ public class CalculationService {
 
 				// A calculated feature: force recalculation.
 				if (CalculationTrigger.PlateRecalc.matches(f)) {
-					getAccessor(plate).forceFeatureCalculation(f);
+					try {
+						getAccessor(plate).forceFeatureCalculation(f);
+					} catch (CalculationException e) {
+						plate.setCalculationError(e.getMessage() + " for feature: " + f.getDisplayName());
+						calculationOk = false;
+					}
 				}
 
 				// Perform outlier detection, if the feature has any outlier detection rules attached to it.
@@ -229,8 +234,13 @@ public class CalculationService {
 			}
 
 			// Calculate and save persistent stats (i.e. "quick-access" stats)
-			StatService.getInstance().updatePersistentPlateStats(plate);
-			StatService.getInstance().togglePersistentStatsEnabled(plate, true);
+			try {
+				StatService.getInstance().updatePersistentPlateStats(plate);
+				StatService.getInstance().togglePersistentStatsEnabled(plate, true);
+			} catch (CalculationException e) {
+				plate.setCalculationError(e.getMessage() + " for plate statistics!");
+				calculationOk = false;
+			}
 
 			if (calculationOk) {
 				plate.setCalculationStatus(PlateCalcStatus.CALCULATION_OK.getCode());
