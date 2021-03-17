@@ -196,10 +196,9 @@ public class CalculationService {
 					try {
 						getAccessor(plate).forceFeatureCalculation(f);
 					} catch (CalculationException e) {
-//						TODO: Add more information about the failed messeges
-//						plate.setCalculationError(e.getMessage() + " for feature: " + f.getDisplayName());
-						plate.setCalculationError(e.getMessage());
+						plate.setCalculationError("Calculation feature failed: " + f.getDisplayName());
 						calculationOk = false;
+						break;
 					}
 				}
 
@@ -236,15 +235,15 @@ public class CalculationService {
 			}
 
 			// Calculate and save persistent stats (i.e. "quick-access" stats)
-			try {
+//			try {
 				StatService.getInstance().updatePersistentPlateStats(plate);
 				StatService.getInstance().togglePersistentStatsEnabled(plate, true);
-			} catch (CalculationException e) {
+//			} catch (CalculationException e) {
 //				TODO: Add more information about the failed calculation(s)
 //				plate.setCalculationError(e.getMessage() + " for plate statistics!");
-				plate.setCalculationError(e.getMessage());
-				calculationOk = false;
-			}
+//				plate.setCalculationError(e.getMessage());
+//				calculationOk = false;
+//			}
 
 			if (calculationOk) {
 				plate.setCalculationStatus(PlateCalcStatus.CALCULATION_OK.getCode());
