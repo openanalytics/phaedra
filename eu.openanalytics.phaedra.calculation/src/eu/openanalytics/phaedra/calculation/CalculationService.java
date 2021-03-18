@@ -566,7 +566,7 @@ public class CalculationService {
 				Feature annotationFeature = ProtocolUtils.getFeatureByName(annotationName, plateExperiment.getProtocol().getProtocolClass());
 				
 				if (annotationFeature != null) {
-					List<FeatureValue> annotationFeatures = PlateService.getInstance().getWellData(new Plate(), Arrays.asList(new Feature()));
+					List<FeatureValue> annotationFeatures = PlateService.getInstance().getWellData(plate, Arrays.asList(annotationFeature));
 					Collections.sort(annotationFeatures, Comparator.comparingInt(af -> PlateUtils.getWellNr(af.getWell())));
 					
 					List<String> annotationFeatureValues = annotationFeatures.stream()
@@ -577,7 +577,7 @@ public class CalculationService {
 							.filter(p -> p != plate)
 							.filter(p -> {
 								// Plate are only multiplo if the plates contain the same annotation feature raw value
-								List<FeatureValue> features = PlateService.getInstance().getWellData(new Plate(), Arrays.asList(new Feature()));
+								List<FeatureValue> features = PlateService.getInstance().getWellData(plate, Arrays.asList(annotationFeature));
 								Collections.sort(features, Comparator.comparingInt(f -> PlateUtils.getWellNr(f.getWell())));
 								
 								List<String> featureValues = features.stream()
