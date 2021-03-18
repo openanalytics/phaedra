@@ -337,7 +337,7 @@ public class PlateBrowser extends DecoratedEditor {
 
 		hookDoubleClickAction();
 		createContextMenu();
-		for (int i=0; i<plates.size(); i++) createThumbContextMenu(i);
+		for (Plate plate: plates) createThumbContextMenu(plate);
 		getSite().registerContextMenu(featureHeatmapsTabComposite.getMenuMgr(), featureHeatmapsTabComposite.getSelectionProvider());
 
 		tabFolder.setSelection(tableTab);
@@ -476,16 +476,20 @@ public class PlateBrowser extends DecoratedEditor {
 		getSite().registerContextMenu(menuMgr, tableViewer);
 	}
 
-	private void createThumbContextMenu(final int plateIndex) {
+	private void createThumbContextMenu(final Plate plate) {
 		MenuManager menuMgr = new MenuManager("#Popup");
 		menuMgr.setRemoveAllWhenShown(true);
-		menuMgr.addMenuListener(manager -> fillThumbContextMenu(plateIndex, manager));
-		Menu menu = menuMgr.createContextMenu(plateGrid.getGridViewer(plateIndex).getControl());
-		plateGrid.getGridViewer(plateIndex).getControl().setMenu(menu);
-		getSite().registerContextMenu(menuMgr, plateGrid.getGridViewer(plateIndex));
+		menuMgr.addMenuListener(manager -> fillThumbContextMenu(manager));
+		
+		GridViewer gv = plateGrid.getGridViewer(plate);
+		if (gv != null) {
+			Menu menu = menuMgr.createContextMenu(gv.getControl());
+			gv.getControl().setMenu(menu);
+			getSite().registerContextMenu(menuMgr, gv);
+		}
 	}
 
-	private void fillThumbContextMenu(int plateIndex, IMenuManager manager) {
+	private void fillThumbContextMenu(IMenuManager manager) {
 		manager.add(new Separator("wellMenu"));
 		// Contributions are added here.
 		manager.add(new Separator());
@@ -550,12 +554,12 @@ public class PlateBrowser extends DecoratedEditor {
 					return;
 				}
 				for (final Plate plate : elements) {
-					final int idx = viewerInput.getViewerElements().indexOf(plate);
-					GridViewer viewer = grid.getGridViewer(idx);
+					GridViewer viewer = grid.getGridViewer(plate);
 					if (viewer != null && !viewer.getControl().isDisposed()) {
 						gridLayerSupport.setInput(plate, viewer);
 					}
 				}
+				grid.refreshHeaders();
 			}
 		});
 	}
@@ -566,8 +570,8 @@ public class PlateBrowser extends DecoratedEditor {
 				|| plates == null) {
 			return;
 		}
-		for (int plateIndex = 0; plateIndex < plates.size(); plateIndex++) {
-			GridViewer viewer = plateGrid.getGridViewer(plateIndex);
+		for (Plate plate: plates) {
+			GridViewer viewer = plateGrid.getGridViewer(plate);
 			if (viewer != null) {
 				Object input = viewer.getInput();
 				if (input != null) {

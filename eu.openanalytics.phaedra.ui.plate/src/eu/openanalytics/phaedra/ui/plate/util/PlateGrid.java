@@ -92,6 +92,7 @@ public class PlateGrid extends Composite implements ISelectionProvider {
 		sortByToolItem = new ToolbarCombo("Sort by:", "sortBy", new ComboInitializer() {
 			@Override
 			public void initialize(final CCombo combo) {
+				combo.setItems(new String[]{ "Initializing" });
 				combo.addListener(SWT.Selection, e -> applyGridOrder());
 			}
 		});
@@ -194,12 +195,15 @@ public class PlateGrid extends Composite implements ISelectionProvider {
 		gridViewers.add(gridViewer);
 		sortedOrder.add(gridViewer);
 
+		gridViewer.setData("plate", plate);
 		return gridViewer;
 	}
 
-	public GridViewer getGridViewer(int index) {
-		if (index >= gridViewers.size()) return null;
-		return gridViewers.get(index);
+	public GridViewer getGridViewer(Plate plate) {
+		for (GridViewer gv: gridViewers) {
+			if (gv.getData("plate").equals(plate)) return gv;
+		}
+		return null;
 	}
 
 	public ToolBarManager getToolBarManager() {
@@ -215,10 +219,6 @@ public class PlateGrid extends Composite implements ISelectionProvider {
 		scrollContainer.setBackground(color);
 		for (GridViewer gridViewer : gridViewers)
 			gridViewer.getGrid().setBackground(color);
-	}
-
-	public void refreshSorting() {
-		applyGridOrder();
 	}
 
 	public void refreshHeaders() {
@@ -316,7 +316,7 @@ public class PlateGrid extends Composite implements ISelectionProvider {
 	 * ******************
 	 */
 
-	private ListenerList listeners = new ListenerList();
+	private ListenerList<ISelectionChangedListener> listeners = new ListenerList<>();
 	private GridViewer activeViewer;
 
 	private void fireSelectionEvent(GridViewer viewer) {
