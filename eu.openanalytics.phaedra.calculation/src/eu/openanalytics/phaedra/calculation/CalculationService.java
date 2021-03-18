@@ -3,12 +3,13 @@ package eu.openanalytics.phaedra.calculation;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.Date;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.regex.Matcher;
@@ -20,8 +21,6 @@ import javax.script.ScriptException;
 import org.eclipse.jface.dialogs.Dialog;
 import org.eclipse.jface.window.Window;
 import org.eclipse.swt.widgets.Shell;
-
-import com.google.common.collect.Sets;
 
 import eu.openanalytics.phaedra.base.event.ModelEvent;
 import eu.openanalytics.phaedra.base.event.ModelEventService;
@@ -497,9 +496,9 @@ public class CalculationService {
 		
 		AllPlates("All plates of the experiment form a single pool of multiplo plates.",
 				(plate) -> {
-					Set<String> nrs = PlateService.streamableList(plate.getCompounds()).stream()
+					List<String> nrs = PlateService.streamableList(plate.getCompounds()).stream()
 							.map(c -> c.getNumber())
-							.collect(Collectors.toSet());
+							.collect(Collectors.toList());
 					return PlateService.getInstance().getPlates(plate.getExperiment()).stream()
 						.filter(p -> p != plate)
 						.filter(p -> {
@@ -509,12 +508,12 @@ public class CalculationService {
 								return true;
 
 							// Compound plates are only multiplo if they share all compound numbers.
-							Set<String> pCompoundNrs = PlateService.streamableList(p.getCompounds()).stream()
+							List<String> pCompoundNrs = PlateService.streamableList(p.getCompounds()).stream()
 									.map(c -> c.getNumber())
-									.collect(Collectors.toSet());
+									.collect(Collectors.toList());
 							
-							if (pCompoundNrs.containsAll(nrs) 
-									&& nrs.containsAll(pCompoundNrs)) {
+							if (pCompoundNrs.equals(nrs) 
+									&& nrs.equals(pCompoundNrs)) {
 								return true;
 							}
 							return false;
@@ -567,35 +566,29 @@ public class CalculationService {
 				Feature annotationFeature = ProtocolUtils.getFeatureByName(annotationName, plateExperiment.getProtocol().getProtocolClass());
 				
 				if (annotationFeature != null) {
-					Set<String> annotationFeatureValues = PlateService.getInstance().getWellData(plate, Arrays.asList(annotationFeature)).stream()
+					List<FeatureValue> annotationFeatures = PlateService.getInstance().getWellData(new Plate(), Arrays.asList(new Feature()));
+					Collections.sort(annotationFeatures, Comparator.comparingInt(af -> PlateUtils.getWellNr(af.getWell())));
+					
+					List<String> annotationFeatureValues = annotationFeatures.stream()
 						.map(afv -> afv.getRawStringValue())
-						.collect(Collectors.toSet()); 
+						.collect(Collectors.toList()); 
 				
 					return PlateService.getInstance().getPlates(plateExperiment).stream()
 							.filter(p -> p != plate)
 							.filter(p -> {
 								// Plate are only multiplo if the plates contain the same annotation feature raw value
-								Set<String> featureValues = PlateService.getInstance().getWellData(p, Arrays.asList(annotationFeature))
-										.stream()
-										.map(fv -> fv.getRawStringValue())
-										.collect(Collectors.toSet()); 
+								List<FeatureValue> features = PlateService.getInstance().getWellData(new Plate(), Arrays.asList(new Feature()));
+								Collections.sort(features, Comparator.comparingInt(f -> PlateUtils.getWellNr(f.getWell())));
 								
-								if (annotationFeatureValues.containsAll(featureValues) 
-										&& featureValues.containsAll(annotationFeatureValues)) {
+								List<String> featureValues = features.stream()
+										.map(fv -> fv.getRawStringValue())
+										.collect(Collectors.toList()); 
+								
+								if (annotationFeatureValues.equals(featureValues) 
+										&& featureValues.equals(annotationFeatureValues)) {
 									return true;
 								}
 								return false;
-								
-//								Set<String> result = Sets.intersection(annotationFeatureValues, featureValues);
-//								if (result == null 
-//										|| (result.size() == 1 && result.contains("null"))
-//										|| result.isEmpty()
-//										|| result.size() != annotationFeatureValues.size()
-//										|| result.size() != featureValues.size()) {
-//									return false;
-//								} else {
-//									return true;
-//								}
 							})
 							.collect(Collectors.toList());
 				} else {
