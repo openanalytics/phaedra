@@ -577,7 +577,7 @@ public class CalculationService {
 							.filter(p -> p != plate)
 							.filter(p -> {
 								// Plate are only multiplo if the plates contain the same annotation feature raw value
-								List<FeatureValue> features = PlateService.getInstance().getWellData(plate, Arrays.asList(annotationFeature));
+								List<FeatureValue> features = PlateService.getInstance().getWellData(p, Arrays.asList(annotationFeature));
 								Collections.sort(features, Comparator.comparingInt(f -> PlateUtils.getWellNr(f.getWell())));
 								
 								List<String> featureValues = features.stream()
