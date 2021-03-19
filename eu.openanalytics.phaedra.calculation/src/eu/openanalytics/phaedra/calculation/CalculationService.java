@@ -234,15 +234,15 @@ public class CalculationService {
 			}
 
 			// Calculate and save persistent stats (i.e. "quick-access" stats)
-//			try {
+			try {
 				StatService.getInstance().updatePersistentPlateStats(plate);
 				StatService.getInstance().togglePersistentStatsEnabled(plate, true);
-//			} catch (CalculationException e) {
-//				TODO: Add more information about the failed calculation(s)
-//				plate.setCalculationError(e.getMessage() + " for plate statistics!");
-//				plate.setCalculationError(e.getMessage());
-//				calculationOk = false;
-//			}
+			} catch (CalculationException e) {
+				if (calculationOk) {
+					plate.setCalculationError(e.getMessage() + " for plate statistics!");
+					calculationOk = false;
+				}
+			}
 
 			if (calculationOk) {
 				plate.setCalculationStatus(PlateCalcStatus.CALCULATION_OK.getCode());
