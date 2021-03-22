@@ -36,7 +36,11 @@ public abstract class BaseLanguage implements Language {
 		try {
 			outputValue = ScriptService.getInstance().executeScript(formula.getFormula(), context, getId());
 		} catch (ScriptException e) {
-			throw new CalculationException("Formula evaluation failed", e);
+			if (inputValue instanceof Plate && ((Plate)inputValue).getCalculationStatus() < 0) {
+				transformFormulaOutput(inputValue, Double.NaN, formula, context, output);
+			} else {
+				throw new CalculationException("Formula evaluation failed", e);
+			}
 		}
 		transformFormulaOutput(inputValue, outputValue, formula, context, output);	
 	}
