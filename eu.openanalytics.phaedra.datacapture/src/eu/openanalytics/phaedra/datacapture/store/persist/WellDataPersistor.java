@@ -26,13 +26,13 @@ public class WellDataPersistor extends BaseDataPersistor {
 
 	@Override
 	public void persist(IFileStore store, Plate plate) throws DataCaptureException, IOException {
-		final ProtocolClass pClass = ProtocolUtils.getProtocolClass(plate);
 		final String[] featureNames = getNames(store, DefaultDataCaptureStore.WELL_DATA_PREFIX);
 		final Map<String, Feature> featureMapping = new HashMap<>();
 		
-		// Run this in a EM-locked block to avoid JPA lazy-loading issues
-		GenericEntityService.getInstance().runInLock(() -> {
-			for (Well w: plate.getWells()) w.getWellType();
+		// Run this in a EM-locked block to avoid JPA concurrency issues.
+		List<FeatureValue> existingData = GenericEntityService.getInstance().runInLock(() -> {
+			// Create a mapping of all known feature names for this protocol class.
+			ProtocolClass pClass = ProtocolUtils.getProtocolClass(plate);
 			for (String fName: featureNames) {
 				Feature f = ProtocolUtils.getFeatureByName(fName, pClass);
 				if (f == null) {
@@ -41,12 +41,11 @@ public class WellDataPersistor extends BaseDataPersistor {
 					featureMapping.put(fName, f);
 				}
 			}
-			return null;
+			// Retrieve existing well data, if any.
+			return PlateService.getInstance().getWellData(plate);
 		});
 		
-		// Retrieve existing well data, if any.
-		List<FeatureValue> existingData = PlateService.getInstance().getWellData(plate);
-		
+		Map<Feature, double[]> rawData = new HashMap<>();
 		for (String featureName: featureNames) {
 			Object data = store.readValue(DefaultDataCaptureStore.WELL_DATA_PREFIX + featureName);
 			FeatureValueGrid dataGrid = createValueGrid(plate, featureMapping.get(featureName), data, existingData);
@@ -56,11 +55,14 @@ public class WellDataPersistor extends BaseDataPersistor {
 				continue;
 			}
 			if (dataGrid.feature.isNumeric()) {
-				PlateService.getInstance().updateWellDataRaw(plate, dataGrid.feature, dataGrid.getNumericValues(), existingData.isEmpty());
+				rawData.put(dataGrid.feature, dataGrid.getNumericValues());
+//				PlateService.getInstance().updateWellDataRaw(plate, dataGrid.feature, dataGrid.getNumericValues(), existingData.isEmpty());
 			} else {
 				PlateService.getInstance().updateWellDataRaw(plate, dataGrid.feature, dataGrid.getStringValues(), existingData.isEmpty());
 			}
 		}
+		if (!rawData.isEmpty()) PlateService.getInstance().updateWellDataRaw(plate, rawData);
+		
 		
 		// Reset the data accessor for this plate, since the raw data just changed.
 		CalculationService.getInstance().getAccessor(plate).reset();

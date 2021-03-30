@@ -10,4 +10,6 @@ public interface IDataPersistor {
 
 	public void persist(IFileStore store, Plate plate) throws DataCaptureException, IOException;
 
+	public void postPersist(Plate plate) throws DataCaptureException, IOException;
+
 }

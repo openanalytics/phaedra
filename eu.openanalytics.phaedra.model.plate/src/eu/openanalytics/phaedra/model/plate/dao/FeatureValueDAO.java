@@ -1,6 +1,8 @@
 package eu.openanalytics.phaedra.model.plate.dao;
 
 import java.io.BufferedWriter;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.io.OutputStreamWriter;
@@ -13,6 +15,7 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Consumer;
@@ -227,7 +230,7 @@ public class FeatureValueDAO {
 	
 	private void saveValues(Plate p, Feature f, int valueCount, double[] rawValues, String[] rawStringValues, double[] normValues) {
 		long startTime = System.currentTimeMillis();
-		int wellCount = p.getWells().size();
+		int wellCount = p.getRows() * p.getColumns();
 
 		String errorMsg = "Cannot save well data: the number of values must equal the number of wells";
 		if (rawValues != null && rawValues.length != wellCount) throw new IllegalArgumentException(errorMsg);
@@ -237,6 +240,7 @@ public class FeatureValueDAO {
 		PreparedStatement ps = null;
 		updateLock.lock();
 		try (Connection conn = getConnection()) {
+			// -1: value count is unknown
 			if (valueCount == -1) {
 				String queryString = "select count(*) from phaedra.hca_feature_value fv"
 						+ " where fv.feature_id = " + f.getId()
@@ -246,64 +250,38 @@ public class FeatureValueDAO {
 				valueCount = getCount(queryString, conn);
 			}
 			
-			if (valueCount > 0 && valueCount != wellCount) {
-				// Some values exist. Delete, then insert.
-				String queryString = "delete from phaedra.hca_feature_value where well_id = ? and feature_id = ?";
-				ps = conn.prepareStatement(queryString);
-
-				for (Well well: p.getWells()) {
-					ps.setLong(1, well.getId());
-					ps.setLong(2, f.getId());
-					ps.addBatch();
-				}
-				ps.executeBatch();
+			// Delete any existing values before inserting new ones
+			if (valueCount > 0) {
+				String queryString = "delete from phaedra.hca_feature_value fv"
+						+ " where fv.feature_id = " + f.getId()
+						+ " and fv.well_id in (select well_id 		from phaedra.hca_plate_well where plate_id = " + p.getId() + ")"
+						+ " and fv.well_id >= (select min(well_id)	from phaedra.hca_plate_well where plate_id = " + p.getId() + ")"
+						+ " and fv.well_id <= (select max(well_id)	from phaedra.hca_plate_well where plate_id = " + p.getId() + ")";
+				conn.createStatement().execute(queryString);
 				conn.commit();
-				ps.close();
 			}
 
-			if (valueCount == wellCount) {
-				// Update all values
-				String fieldName = "raw_numeric_value";
-				if (rawStringValues != null) fieldName = "raw_string_value";
-				if (normValues != null) fieldName = "normalized_value";
-
-				String queryString = "update phaedra.hca_feature_value set " + fieldName + " = ?" + " where well_id = ? and feature_id = ?";
+			// Insert all new values
+			if (JDBCUtils.isPostgres()) {
+				insertValuesPostgres(p, f, rawValues, rawStringValues, normValues);
+			} else {
+				String queryString = "insert into phaedra.hca_feature_value (raw_numeric_value, raw_string_value, normalized_value, well_id, feature_id) values(?,?,?,?,?)";
 				ps = conn.prepareStatement(queryString);
-
+				
 				for (Well well: p.getWells()) {
 					int wellNr = PlateUtils.getWellNr(well);
-					if (rawValues != null) ps.setDouble(1, rawValues[wellNr-1]);
-					else if (rawStringValues != null) ps.setString(1, rawStringValues[wellNr-1]);
-					else if (normValues != null) ps.setDouble(1, normValues[wellNr-1]);
-					ps.setLong(2, well.getId());
-					ps.setLong(3, f.getId());
+					double raw = (rawValues == null) ? Double.NaN : rawValues[wellNr-1];
+					String str = (rawStringValues == null) ? null : rawStringValues[wellNr-1];
+					double norm = (normValues == null) ? Double.NaN : normValues[wellNr-1];
+					ps.setDouble(1, raw);
+					ps.setString(2, str);
+					ps.setDouble(3, norm);
+					ps.setLong(4, well.getId());
+					ps.setLong(5, f.getId());
 					ps.addBatch();
 				}
 				ps.executeBatch();
 				conn.commit();
-			} else {
-				// Insert all values
-				if (JDBCUtils.isPostgres()) {
-					insertValuesPostgres(p, f, rawValues, rawStringValues, normValues);
-				} else {
-					String queryString = "insert into phaedra.hca_feature_value (raw_numeric_value, raw_string_value, normalized_value, well_id, feature_id) values(?,?,?,?,?)";
-					ps = conn.prepareStatement(queryString);
-					
-					for (Well well: p.getWells()) {
-						int wellNr = PlateUtils.getWellNr(well);
-						double raw = (rawValues == null) ? Double.NaN : rawValues[wellNr-1];
-						String str = (rawStringValues == null) ? null : rawStringValues[wellNr-1];
-						double norm = (normValues == null) ? Double.NaN : normValues[wellNr-1];
-						ps.setDouble(1, raw);
-						ps.setString(2, str);
-						ps.setDouble(3, norm);
-						ps.setLong(4, well.getId());
-						ps.setLong(5, f.getId());
-						ps.addBatch();
-					}
-					ps.executeBatch();
-					conn.commit();
-				}
 			}
 		} catch (SQLException e) {
 			throw new PersistenceException(e);
@@ -316,6 +294,76 @@ public class FeatureValueDAO {
 		EclipseLog.debug("FeatureValue update in " + duration + "ms" + " [" + p.getWells().size() + " values]", FeatureValueDAO.class);
 	}
 
+	public void saveValues(Plate plate, Map<Feature,double[]> rawData) {
+		if (rawData == null || rawData.isEmpty()) return;
+		if (plate == null) throw new IllegalArgumentException("Null plate");
+		int wellCount = plate.getRows() * plate.getColumns();
+		
+		if (JDBCUtils.isPostgres()) {
+			// Check which features need to be updated, and if the data is as expected.
+			List<Feature> featuresToUpdate = new ArrayList<>();
+			for (Feature feature: rawData.keySet()) {
+				double[] values = rawData.get(feature);
+				if (values == null || values.length == 0) throw new IllegalArgumentException("No data provided for " + feature);
+				if (values.length != wellCount) throw new IllegalArgumentException("Unexpected value count for " + feature + ": " + values.length);
+				featuresToUpdate.add(feature);
+			}
+			
+			updateLock.lock();
+			try (Connection conn = getConnection()) {
+				long startTime = System.currentTimeMillis();
+				
+				// Delete any existing data (that will be overwritten).
+				String queryString = "delete from phaedra.hca_feature_value fv"
+						+ " where fv.feature_id in (" + featuresToUpdate.stream().map(f -> (""+f.getId())).collect(Collectors.joining(",")) + ")"
+						+ " and fv.well_id in (select well_id 		from phaedra.hca_plate_well where plate_id = " + plate.getId() + ")"
+						+ " and fv.well_id >= (select min(well_id)	from phaedra.hca_plate_well where plate_id = " + plate.getId() + ")"
+						+ " and fv.well_id <= (select max(well_id)	from phaedra.hca_plate_well where plate_id = " + plate.getId() + ")";
+				conn.createStatement().execute(queryString);
+				conn.commit();
+			
+				// Write all data into a CSV byte array.
+				ByteArrayOutputStream bos = new ByteArrayOutputStream();
+				try (BufferedWriter csvWriter = new BufferedWriter(new OutputStreamWriter(bos))) {
+					for (Feature feature: rawData.keySet()) {
+						double[] values = rawData.get(feature);
+						for (Well well: plate.getWells()) {
+							int wellNr = PlateUtils.getWellNr(well);
+							double raw = values[wellNr-1];
+							String str = null;
+							double norm = Double.NaN;
+							String[] line = {
+									String.valueOf(well.getId()),
+									String.valueOf(feature.getId()),
+									String.valueOf(raw),
+									String.valueOf(str),
+									String.valueOf(norm)
+							};
+							csvWriter.write(Arrays.stream(line).collect(Collectors.joining(",")) + "\n");
+						}
+					}
+					csvWriter.flush();
+				}
+				
+				String sql = String.format("copy phaedra.hca_feature_value (well_id,feature_id,raw_numeric_value,raw_string_value,normalized_value) from stdin (format csv)");
+				CopyManager cm = conn.unwrap(PgConnection.class).getCopyAPI();
+				cm.copyIn(sql, new ByteArrayInputStream(bos.toByteArray()));
+				conn.commit();
+				
+				long duration = System.currentTimeMillis() - startTime;
+				EclipseLog.debug("FeatureValue update in " + duration + "ms" + " [" + plate.getWells().size() + " wells * " + rawData.size() + " features]", FeatureValueDAO.class);
+			} catch (IOException | SQLException e) {
+				throw new PersistenceException(e);
+			} finally {
+				updateLock.unlock();
+			}
+		} else {
+			for (Feature f: rawData.keySet()) {
+				saveValues(plate, f, -1, rawData.get(f), null, null);
+			}
+		}
+	}
+	
 	/*
 	 * **********
 	 * Non-public

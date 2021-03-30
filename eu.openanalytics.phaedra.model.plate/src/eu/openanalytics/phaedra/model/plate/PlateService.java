@@ -894,6 +894,23 @@ public class PlateService extends BaseJPAService {
 	}
 	
 	/**
+	 * Update the numeric well data for a given plate and set of features.
+	 * 
+	 * @param plate The plate whose well data should be updated.
+	 * @param rawData The map of features and raw numeric values for each feature that should be saved.
+	 */
+	public void updateWellDataRaw(Plate plate, Map<Feature,double[]> rawData) {
+		SecurityService.getInstance().checkWithException(Permissions.PLATE_EDIT, plate);
+		for (Feature feature: rawData.keySet()) {
+			WellDataActionHookManager.preAction(plate, feature, rawData.get(feature), false, ModelEventType.ObjectChanged);
+		}
+		featureValueDAO.saveValues(plate, rawData);
+		for (Feature feature: rawData.keySet()) {
+			WellDataActionHookManager.postAction(plate, feature, rawData.get(feature), false, ModelEventType.ObjectChanged);
+		}
+	}
+	
+	/**
 	 * See {@link PlateService#updateWellDataRaw(Plate, Feature, String[], boolean)}
 	 * 
 	 * @param plate The plate whose well data should be updated.

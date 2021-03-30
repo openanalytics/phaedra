@@ -30,7 +30,9 @@ import eu.openanalytics.phaedra.datacapture.store.persist.PlateDataPersistor;
 import eu.openanalytics.phaedra.datacapture.store.persist.SubWellDataPersistor;
 import eu.openanalytics.phaedra.datacapture.store.persist.SubWellHDF5DataPersistor;
 import eu.openanalytics.phaedra.datacapture.store.persist.WellDataPersistor;
+import eu.openanalytics.phaedra.model.plate.PlateService;
 import eu.openanalytics.phaedra.model.plate.vo.Plate;
+import eu.openanalytics.phaedra.model.plate.vo.Well;
 import eu.openanalytics.phaedra.model.protocol.util.ProtocolUtils;
 import eu.openanalytics.phaedra.model.subwell.SubWellService;
 import eu.openanalytics.phaedra.validation.ValidationService.WellStatus;
@@ -61,25 +63,34 @@ public class DefaultDataCaptureStore implements IDataCaptureStore {
 	@Override
 	public void finish(Plate plate) throws DataCaptureException {
 		try {
+			// Switch from writing to reading mode.
 			store.switchMode();
-			
+
 			// Refresh the protocol class to ensure all features are up-to-date.
 			GenericEntityService.getInstance().refreshEntity(ProtocolUtils.getProtocolClass(plate));
 			
+			// Refresh the plate and make sure the well list is not lazy.
+			GenericEntityService.getInstance().refreshEntity(plate);
+			for (Well w: plate.getWells()) w.getWellType();
+			
+			// Run the plate data persistor first: plate layout, properties, etc that may be needed by other persistors.
+			IDataPersistor platePersistor = new PlateDataPersistor();
+			platePersistor.persist(store, plate);
+			platePersistor.postPersist(plate);
+			
 			IDataPersistor[] persistors = {
-					new PlateDataPersistor(),
 					new WellDataPersistor(),
 					new SubWellDataPersistor(),
 					new ImageDataPersistor()
 			};
+			
 			if (isHDF5Store()) {
 				persistors[2] = new SubWellHDF5DataPersistor();
 				for (IDataPersistor persistor: persistors) {
 					persistor.persist(store, plate);
 				}
 			} else {
-				persistors[0].persist(store, plate); // well status required
-				Arrays.stream(Arrays.copyOfRange(persistors, 1, persistors.length)).parallel().forEach(p -> {
+				Arrays.stream(persistors).parallel().forEach(p -> {
 					try {
 						p.persist(store, plate);
 					} catch (Exception e) {
@@ -88,11 +99,14 @@ public class DefaultDataCaptureStore implements IDataCaptureStore {
 				});
 			}
 			
-			cleanupTempFolders();
+			for (IDataPersistor persistor: persistors) {
+				persistor.postPersist(plate);
+			}
+			PlateService.getInstance().updatePlate(plate);
 		} catch (IOException e) {
 			throw new DataCaptureException("Failed to save persist captured data", e);
 		} finally {
-			try { store.close(); } catch (Exception e) {}
+			rollback();
 		}
 	}
 

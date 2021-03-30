@@ -13,17 +13,23 @@ import eu.openanalytics.phaedra.model.plate.vo.Plate;
 
 public class ImageDataPersistor implements IDataPersistor {
 
+	private boolean hasImageData = false;
+	
 	@Override
 	public void persist(IFileStore store, Plate plate) throws DataCaptureException, IOException {
 		String imagePath = store.readStringValue(DefaultDataCaptureStore.KEY_IMAGE_PATH);
-		if (imagePath != null && new File(imagePath).isFile()) {
+		hasImageData = (imagePath != null && new File(imagePath).isFile());
+		
+		if (hasImageData) {
 			String ext = FileUtils.getExtension(imagePath);
 			String destination = PlateService.getInstance().getPlateFSPath(plate) + "/" + plate.getId() + "." + ext;
 			Screening.getEnvironment().getFileServer().putContents(destination, new File(imagePath));
 			FileUtils.deleteRecursive(imagePath);
-			
-			plate.setImageAvailable(true);
-			PlateService.getInstance().updatePlate(plate);
 		}
+	}
+	
+	@Override
+	public void postPersist(Plate plate) throws DataCaptureException, IOException {
+		if (hasImageData) plate.setImageAvailable(true);
 	}
 }

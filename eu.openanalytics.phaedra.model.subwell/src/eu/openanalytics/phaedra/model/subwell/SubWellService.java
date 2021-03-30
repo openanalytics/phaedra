@@ -242,6 +242,12 @@ public class SubWellService  {
 	 */
 	public void updateData(Map<SubWellFeature, Map<Well, Object>> data) throws IOException {
 		dataSource.updateData(data);
+		
+		for (SubWellFeature f: data.keySet()) {
+			for (Well w: data.get(f).keySet()) {
+				removeFromCache(w, f);
+			}
+		}
 	}
 
 	/**
