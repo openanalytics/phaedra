@@ -250,38 +250,64 @@ public class FeatureValueDAO {
 				valueCount = getCount(queryString, conn);
 			}
 			
-			// Delete any existing values before inserting new ones
-			if (valueCount > 0) {
-				String queryString = "delete from phaedra.hca_feature_value fv"
-						+ " where fv.feature_id = " + f.getId()
-						+ " and fv.well_id in (select well_id 		from phaedra.hca_plate_well where plate_id = " + p.getId() + ")"
-						+ " and fv.well_id >= (select min(well_id)	from phaedra.hca_plate_well where plate_id = " + p.getId() + ")"
-						+ " and fv.well_id <= (select max(well_id)	from phaedra.hca_plate_well where plate_id = " + p.getId() + ")";
-				conn.createStatement().execute(queryString);
-				conn.commit();
-			}
-
-			// Insert all new values
-			if (JDBCUtils.isPostgres()) {
-				insertValuesPostgres(p, f, rawValues, rawStringValues, normValues);
-			} else {
-				String queryString = "insert into phaedra.hca_feature_value (raw_numeric_value, raw_string_value, normalized_value, well_id, feature_id) values(?,?,?,?,?)";
+			if (valueCount > 0 && valueCount != wellCount) {
+				// Some values exist. Delete, then insert.
+				String queryString = "delete from phaedra.hca_feature_value where well_id = ? and feature_id = ?";
 				ps = conn.prepareStatement(queryString);
-				
+
 				for (Well well: p.getWells()) {
-					int wellNr = PlateUtils.getWellNr(well);
-					double raw = (rawValues == null) ? Double.NaN : rawValues[wellNr-1];
-					String str = (rawStringValues == null) ? null : rawStringValues[wellNr-1];
-					double norm = (normValues == null) ? Double.NaN : normValues[wellNr-1];
-					ps.setDouble(1, raw);
-					ps.setString(2, str);
-					ps.setDouble(3, norm);
-					ps.setLong(4, well.getId());
-					ps.setLong(5, f.getId());
+					ps.setLong(1, well.getId());
+					ps.setLong(2, f.getId());
 					ps.addBatch();
 				}
 				ps.executeBatch();
 				conn.commit();
+				ps.close();
+			}
+
+			if (valueCount == wellCount) {
+				// Update all values
+				String fieldName = "raw_numeric_value";
+				if (rawStringValues != null) fieldName = "raw_string_value";
+				if (normValues != null) fieldName = "normalized_value";
+
+				String queryString = "update phaedra.hca_feature_value set " + fieldName + " = ?" + " where well_id = ? and feature_id = ?";
+				ps = conn.prepareStatement(queryString);
+
+				for (Well well: p.getWells()) {
+					int wellNr = PlateUtils.getWellNr(well);
+					if (rawValues != null) ps.setDouble(1, rawValues[wellNr-1]);
+					else if (rawStringValues != null) ps.setString(1, rawStringValues[wellNr-1]);
+					else if (normValues != null) ps.setDouble(1, normValues[wellNr-1]);
+					ps.setLong(2, well.getId());
+					ps.setLong(3, f.getId());
+					ps.addBatch();
+				}
+				ps.executeBatch();
+				conn.commit();
+			} else {
+				// Insert all new values
+				if (JDBCUtils.isPostgres()) {
+					insertValuesPostgres(p, f, rawValues, rawStringValues, normValues);
+				} else {
+					String queryString = "insert into phaedra.hca_feature_value (raw_numeric_value, raw_string_value, normalized_value, well_id, feature_id) values(?,?,?,?,?)";
+					ps = conn.prepareStatement(queryString);
+					
+					for (Well well: p.getWells()) {
+						int wellNr = PlateUtils.getWellNr(well);
+						double raw = (rawValues == null) ? Double.NaN : rawValues[wellNr-1];
+						String str = (rawStringValues == null) ? null : rawStringValues[wellNr-1];
+						double norm = (normValues == null) ? Double.NaN : normValues[wellNr-1];
+						ps.setDouble(1, raw);
+						ps.setString(2, str);
+						ps.setDouble(3, norm);
+						ps.setLong(4, well.getId());
+						ps.setLong(5, f.getId());
+						ps.addBatch();
+					}
+					ps.executeBatch();
+					conn.commit();
+				}
 			}
 		} catch (SQLException e) {
 			throw new PersistenceException(e);
