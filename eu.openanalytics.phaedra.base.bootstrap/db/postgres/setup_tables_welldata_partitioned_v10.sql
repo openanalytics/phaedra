@@ -67,3 +67,5 @@ grant SELECT on phaedra.hca_feature_value_part_current to :accountNameRead;
 -- create table phaedra.hca_feature_value_part_<new>
 --	partition of phaedra.hca_feature_value
 --	for values from (max+1) to (9223372036854775807);
+
+-- Remember to add constraints, index and grants on the new partition!

@@ -47,3 +47,20 @@ create index hca_subwellfeature_value_part_current_ix
 	
 grant INSERT, UPDATE, DELETE on phaedra.hca_subwellfeature_value_part_current to :accountNameWrite;
 grant SELECT on phaedra.hca_subwellfeature_value_part_current to :accountNameRead;
+
+-- -----------------------------------------------------------------------
+-- To split a partition
+-- -----------------------------------------------------------------------
+
+-- select min(well_id) from phaedra.hca_subwellfeature_value_part_<current>;
+-- select max(well_id) from phaedra.hca_subwellfeature_value_part_<current>;
+
+-- alter table phaedra.hca_subwellfeature_value detach partition phaedra.hca_subwellfeature_value_part_<current>;
+-- alter table phaedra.hca_subwellfeature_value attach partition phaedra.hca_subwellfeature_value_part_<current>
+--	for values from (min) to (max+1);
+	
+-- create table phaedra.hca_subwellfeature_value_part_<new>
+--	partition of phaedra.hca_subwellfeature_value
+--	for values from (max+1) to (9223372036854775807);
+
+-- Remember to add constraints, index and grants on the new partition!
