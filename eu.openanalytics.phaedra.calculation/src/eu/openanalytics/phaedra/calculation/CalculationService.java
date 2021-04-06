@@ -496,9 +496,11 @@ public class CalculationService {
 		
 		AllPlates("All plates of the experiment form a single pool of multiplo plates.",
 				(plate) -> {
-					List<String> nrs = PlateService.streamableList(plate.getCompounds()).stream()
-							.map(c -> c.getNumber())
+					List<String> nrs = PlateService.streamableList(plate.getWells()).stream()
+							.sorted(Comparator.comparingInt(w -> PlateUtils.getWellNr(w)))
+							.map(w -> w.getCompound() != null ? w.getCompound().getNumber() : null)
 							.collect(Collectors.toList());
+					
 					return PlateService.getInstance().getPlates(plate.getExperiment()).stream()
 						.filter(p -> p != plate)
 						.filter(p -> {
@@ -508,8 +510,9 @@ public class CalculationService {
 								return true;
 
 							// Compound plates are only multiplo if they share all compound numbers.
-							List<String> pCompoundNrs = PlateService.streamableList(p.getCompounds()).stream()
-									.map(c -> c.getNumber())
+							List<String> pCompoundNrs = PlateService.streamableList(p.getWells()).stream()
+									.sorted(Comparator.comparingInt(w -> PlateUtils.getWellNr(w)))
+									.map(w -> w.getCompound() != null ? w.getCompound().getNumber() : null)
 									.collect(Collectors.toList());
 							
 							if (pCompoundNrs.equals(nrs) 
@@ -517,11 +520,6 @@ public class CalculationService {
 								return true;
 							}
 							return false;
-							
-//							for (Compound c: p.getCompounds()) {
-//								if (nrs.contains(c.getNumber())) return true;
-//							}
-//							return false;
 						})
 						.collect(Collectors.toList());
 				}),
