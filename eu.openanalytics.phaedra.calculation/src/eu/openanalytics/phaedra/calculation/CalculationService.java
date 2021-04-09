@@ -8,8 +8,6 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.regex.Matcher;
@@ -196,6 +194,7 @@ public class CalculationService {
 						getAccessor(plate).forceFeatureCalculation(f);
 					} catch (CalculationException e) {
 						plate.setCalculationError("Calculation feature failed: " + f.getDisplayName());
+						EclipseLog.error(plate.getCalculationError(), e, Activator.PLUGIN_ID);
 						calculationOk = false;
 						break;
 					}
