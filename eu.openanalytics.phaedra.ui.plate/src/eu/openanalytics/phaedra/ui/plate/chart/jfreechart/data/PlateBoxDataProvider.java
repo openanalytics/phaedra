@@ -159,7 +159,9 @@ public class PlateBoxDataProvider implements IDataProvider<Plate> {
 		for (Plate plate: plates) {
 			for (Well well: plate.getWells()) {
 				String wellType = well.getWellType();
-				if (wellType != null) tempWellTypes.add(wellType);
+				//Only the wellTypes that have values are visible on the BoxPlotChart
+				double values[] = getValue(plate, new String[] { wellType }, -1);
+				if (values != null) tempWellTypes.add(wellType);
 			}
 		}
 		return new ArrayList<>(tempWellTypes);
