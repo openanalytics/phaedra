@@ -1,5 +1,6 @@
 package eu.openanalytics.phaedra.ui.plate.browser;
 
+import java.awt.GraphicsEnvironment;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -529,6 +530,9 @@ public class WellBrowser extends EditorPart {
 	}
 
 	private void initializeTableTab() {
+		final int DPI_CURRENT = Display.getDefault().getDPI().x;
+		final float DPI_DEFAULT = 96.0f;
+		
 		Job loadDataJob = new Job("Loading Data") {
 			@Override
 			protected IStatus run(IProgressMonitor monitor) {
@@ -537,8 +541,10 @@ public class WellBrowser extends EditorPart {
 				dataAccessor.loadEager(columnAccessor.getFeatures());
 
 				tableTabInitialized = true;
-				final float aspectRatio = 1.0f; //Disabled for performance: columnAccessor.getImageAspectRatio(getPlate());
 
+				//				final float aspectRatio = 1.0f; //Disabled for performance: columnAccessor.getImageAspectRatio(getPlate());
+				final float aspectRatio = DPI_CURRENT / DPI_DEFAULT; //Disabled for performance: columnAccessor.getImageAspectRatio(getPlate());
+				
 				Display.getDefault().syncExec(() -> {
 					if (!table.isDisposed()) {
 						// SizeManager isn't supposed to be accessible, but getImageAspectRatio is so slow (TAU: > 4 sec)
