@@ -10,6 +10,7 @@ import eu.openanalytics.phaedra.base.environment.Screening;
 import eu.openanalytics.phaedra.base.util.io.FileUtils;
 import eu.openanalytics.phaedra.model.plate.PlateService;
 import eu.openanalytics.phaedra.model.plate.vo.Plate;
+import eu.openanalytics.phaedra.model.protocol.property.ObjectPropertyService;
 
 public class PlatePropertyProvider {
 
@@ -24,6 +25,7 @@ public class PlatePropertyProvider {
 	private static final String SIZE_SUBWELL_DATA = "Size Subwell Data";
 	private static final String SIZE_IMAGE_DATA = "Size Image Data";
 	private static final String SUBWELL_DATA_FILE = "Subwell Data File";
+	public static final String PLATE_SOURCE_FILE = "Plate Source File";
 
 	public static String[] getKeys(Plate p) {
 		List<String> keys = new ArrayList<>();
@@ -39,6 +41,7 @@ public class PlatePropertyProvider {
 			keys.add(SIZE_SUBWELL_DATA);
 			keys.add(SIZE_IMAGE_DATA);
 			keys.add(SUBWELL_DATA_FILE);
+			keys.add(PLATE_SOURCE_FILE);
 
 			Map<String,String> props = PlateService.getInstance().getPlateProperties(p);
 			for (String prop : props.keySet()) {
@@ -71,6 +74,9 @@ public class PlatePropertyProvider {
 		case SUBWELL_DATA_FILE:
 			String path = PlateService.getInstance().getPlateFSPath(p) + "/" + p.getId() + ".h5";
 			return path.replace('/', '\\');
+		case PLATE_SOURCE_FILE:
+			String sourceFile = ObjectPropertyService.getInstance().getStringValue(Plate.class.getName(), p.getId(), PLATE_SOURCE_FILE);
+			return sourceFile;
 		default:
 			Map<String,String> props = PlateService.getInstance().getPlateProperties(p);
 			return props.get(key);

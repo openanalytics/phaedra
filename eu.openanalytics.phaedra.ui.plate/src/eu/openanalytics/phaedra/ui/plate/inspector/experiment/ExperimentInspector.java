@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.apache.commons.lang3.StringUtils;
 import org.eclipse.jface.layout.GridDataFactory;
 import org.eclipse.jface.layout.GridLayoutFactory;
 import org.eclipse.jface.viewers.ArrayContentProvider;
@@ -41,6 +42,7 @@ import eu.openanalytics.phaedra.calculation.stat.StatService;
 import eu.openanalytics.phaedra.model.plate.PlateService;
 import eu.openanalytics.phaedra.model.plate.vo.Experiment;
 import eu.openanalytics.phaedra.model.plate.vo.Plate;
+import eu.openanalytics.phaedra.model.protocol.property.ObjectPropertyService;
 import eu.openanalytics.phaedra.model.protocol.vo.Feature;
 import eu.openanalytics.phaedra.ui.protocol.ProtocolUIService;
 import eu.openanalytics.phaedra.ui.protocol.breadcrumb.BreadcrumbFactory;
@@ -48,6 +50,7 @@ import eu.openanalytics.phaedra.ui.protocol.event.IUIEventListener;
 import eu.openanalytics.phaedra.ui.protocol.event.UIEvent.EventType;
 
 public class ExperimentInspector extends DecoratedView {
+	public static final String EXP_SOURCE_FILES = "Plate source(s)";
 
 	private static final String LOADING = "Loading...";
 
@@ -56,7 +59,7 @@ public class ExperimentInspector extends DecoratedView {
 	private FormToolkit formToolkit;
 
 	private Text nameTxt, idTxt, creationDateTxt, creatorTxt, descriptionTxt,
-		commentsTxt, protocolTxt, protocolClassTxt, sizeSubwellDataTxt, sizeImageDataTxt;
+		commentsTxt, protocolTxt, protocolClassTxt, sizeSubwellDataTxt, sizeImageDataTxt, sourceFilesTxt;
 
 	private Label[] validationLbls;
 	private Label[] approvalLbls;
@@ -122,6 +125,9 @@ public class ExperimentInspector extends DecoratedView {
 
 		FormEditorUtils.createLabel("Size of Image Data", sectionContainer, formToolkit);
 		sizeImageDataTxt = FormEditorUtils.createReadOnlyText("", sectionContainer, formToolkit);
+		
+		FormEditorUtils.createLabel("Source files", sectionContainer, formToolkit);
+		sourceFilesTxt = FormEditorUtils.createReadOnlyText("", sectionContainer, formToolkit);
 
 		// Section 2: Experiment Status ------------------------------
 
@@ -254,6 +260,11 @@ public class ExperimentInspector extends DecoratedView {
 		String description = experiment.getDescription();
 		if (description == null || description.isEmpty()) description = "<None>";
 		descriptionTxt.setText(description);
+		
+		String sourceFiles = ObjectPropertyService.getInstance().getStringValue(Experiment.class.getName(), experiment.getId(), EXP_SOURCE_FILES);
+		if (StringUtils.isNotBlank(sourceFiles))
+			sourceFilesTxt.setText(sourceFiles);
+		
 		String comments = experiment.getComments();
 		if (comments == null || comments.isEmpty()) comments = "<None>";
 		commentsTxt.setText(comments);
