@@ -138,13 +138,12 @@ public class PersistentPlateStats {
 		}
 
 		NodeList controlsTags = dataTag.getElementsByTagName("controls");
-		Element controlsTag = null;
-		if (controlsTags.getLength() == 0) {
-			controlsTag = doc.createElement("controls");
-			dataTag.appendChild(controlsTag);
-		} else {
-			controlsTag = (Element)controlsTags.item(0);
+		// Since old controls may have been removed, replace the whole <controls> section.
+		if (controlsTags.getLength() > 0) {
+			dataTag.removeChild((Element)controlsTags.item(0));
 		}
+		Element controlsTag = doc.createElement("controls");
+		dataTag.appendChild(controlsTag);
 
 		NodeList controlTags = controlsTag.getElementsByTagName("control");
 		for (String key: controlStats.keySet()) {
