@@ -255,11 +255,15 @@ public class CurveFitService extends BaseJPAService {
 	 */
 	public void fitCurves(Plate plate) {
 		List<Feature> features = CollectionUtils.findAll(ProtocolUtils.getFeatures(plate), CurveUtils.FEATURES_WITH_CURVES);
-		List<Compound> compounds = streamableList(plate.getCompounds()).stream().filter(c -> c.getWells().size() > 1).collect(Collectors.toList());
+		
+		boolean isMultiploPlate = CalculationService.getInstance().isMultiploPlate(plate);
+		List<Compound> compounds = isMultiploPlate ? streamableList(plate.getCompounds())
+				: streamableList(plate.getCompounds()).stream().filter(c -> c.getWells().size() > 1)
+						.collect(Collectors.toList());
+		
 		if (features.isEmpty() || compounds.isEmpty()) return;
-		
+
 		EclipseLog.info("Fitting all curves for " + plate, Activator.getDefault());
-		
 		List<Object[]> curvesToFit = new ArrayList<>();
 		for (Feature feature: features) {
 			for (Compound compound: compounds) {

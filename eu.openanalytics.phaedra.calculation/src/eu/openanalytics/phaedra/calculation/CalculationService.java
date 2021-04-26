@@ -303,6 +303,12 @@ public class CalculationService {
 		return MultiploMethod.get(exp) != MultiploMethod.None;
 	}
 	
+	
+	public boolean isMultiploPlate(Plate plate) {
+		List<Plate> result = getMultiploPlates(plate);
+		return result != null && result.size() > 1;
+	}
+	
 	// Note: should only be called from PlateDataAccessor so values can be cached.
 	/* package */ List<FeatureValue> runCalculatedFeature(Feature f, Plate p) {
 
