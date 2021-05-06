@@ -1,5 +1,7 @@
 package eu.openanalytics.phaedra.ui.plate.calculation;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -27,6 +29,7 @@ import eu.openanalytics.phaedra.model.plate.vo.Experiment;
 import eu.openanalytics.phaedra.model.plate.vo.Plate;
 import eu.openanalytics.phaedra.model.plate.vo.Well;
 import eu.openanalytics.phaedra.model.protocol.util.ProtocolUtils;
+import eu.openanalytics.phaedra.model.protocol.vo.Feature;
 import eu.openanalytics.phaedra.model.protocol.vo.ProtocolClass;
 import eu.openanalytics.phaedra.ui.protocol.Activator;
 import eu.openanalytics.phaedra.validation.ValidationJobHelper;
@@ -54,15 +57,23 @@ public class OutlierDetectionHandler extends AbstractHandler {
 				.getRulesetsForProtocolClass(pClass.getId(), RulesetType.OutlierDetection.getCode())
 				.values().stream().collect(Collectors.toList());
 		
+		Map<Well, List<Feature>> outlierFeaturesPerWell = new HashMap<Well, List<Feature>>(); 
 		List<Well> outlierWells = plates.stream()
 				.flatMap(p -> PlateService.streamableList(p.getWells()).stream())
 				.filter(w -> {
 					int wellNr = PlateUtils.getWellNr(w);
 					for (FormulaRuleset rs: rulesets) {
 						boolean[] outliers = OutlierDetectionService.getInstance().getOutliers(w.getPlate(), rs.getFeature());
-						if (outliers[wellNr - 1]) return true;
+						if (outliers[wellNr - 1]) {
+							if (outlierFeaturesPerWell.containsKey(w)) {
+								outlierFeaturesPerWell.get(w).add(rs.getFeature());
+							} else {
+								outlierFeaturesPerWell.put(w, new ArrayList<Feature>());
+								outlierFeaturesPerWell.get(w).add(rs.getFeature());
+							}
+						}
 					}
-					return false;
+					return outlierFeaturesPerWell.containsKey(w);
 				})
 				.filter(w -> w.getStatus() != WellStatus.REJECTED_OUTLIER_PHAEDRA.getCode())
 				.collect(Collectors.toList());
@@ -72,7 +83,7 @@ public class OutlierDetectionHandler extends AbstractHandler {
 				.stream()
 				.collect(Collectors.groupingBy(w -> w.getPlate().getBarcode(), Collectors.counting()));
 		
-		OutlierDetectionDialog dialog = new OutlierDetectionDialog(Display.getCurrent().getActiveShell(), plates, outlierWells) {
+		OutlierDetectionDialog dialog = new OutlierDetectionDialog(Display.getCurrent().getActiveShell(), plates, outlierWells, outlierFeaturesPerWell) {
 			@Override
 			protected void okPressed() {
 				try {
