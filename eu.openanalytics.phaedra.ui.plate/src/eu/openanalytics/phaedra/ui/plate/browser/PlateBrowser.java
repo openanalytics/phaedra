@@ -394,7 +394,7 @@ public class PlateBrowser extends DecoratedEditor {
 		if (this.dataFormatSupport != null) this.dataFormatSupport.dispose();
 		if (plateGrid != null) plateGrid.dispose();
 		if (gridLayerSupport != null) gridLayerSupport.dispose();
-		featureHeatmapsTabComposite.dispose();
+		if (featureHeatmapsTabComposite != null) featureHeatmapsTabComposite.dispose();
 		super.dispose();
 	}
 

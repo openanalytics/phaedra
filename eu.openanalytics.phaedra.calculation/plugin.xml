@@ -135,6 +135,12 @@
       </normalizer>
       <normalizer class="eu.openanalytics.phaedra.calculation.norm.impl.ZScoreRobNCNormalizer">
       </normalizer>
+      <normalizer class="eu.openanalytics.phaedra.calculation.norm.impl.IQRNormalizer">
+      </normalizer>
+      <normalizer class="eu.openanalytics.phaedra.calculation.norm.impl.IQR1Normalizer">
+      </normalizer>
+      <normalizer class="eu.openanalytics.phaedra.calculation.norm.impl.IQR3Normalizer">
+      </normalizer>
    </extension>
    <extension
          point="eu.openanalytics.phaedra.calculation.annotationCreator">
