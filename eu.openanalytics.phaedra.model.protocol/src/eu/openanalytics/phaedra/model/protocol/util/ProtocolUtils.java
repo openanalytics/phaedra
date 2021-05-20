@@ -7,6 +7,7 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
+import org.apache.commons.lang3.StringUtils;
 import org.eclipse.core.runtime.PlatformObject;
 import org.eclipse.swt.graphics.RGB;
 
@@ -184,7 +185,7 @@ public class ProtocolUtils {
 	 */
 	public static String getLowType(Feature f) {
 		String code = f.getLowWellTypeCode();
-		if (code == null) code = f.getProtocolClass().getLowWellTypeCode();
+		if (StringUtils.isBlank(code)) code = f.getProtocolClass().getLowWellTypeCode();
 		return code;
 	}
 
@@ -196,7 +197,7 @@ public class ProtocolUtils {
 	 */
 	public static String getHighType(Feature f) {
 		String code = f.getHighWellTypeCode();
-		if (code == null) code = f.getProtocolClass().getHighWellTypeCode();
+		if (StringUtils.isBlank(code)) code = f.getProtocolClass().getHighWellTypeCode();
 		return code;
 	}
 
