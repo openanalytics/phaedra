@@ -29,7 +29,12 @@ public class HTTPAPIClient implements APIClient {
 	@Override
 	public SessionToken login(String url, String username, String password) throws APIException {
 		this.baseURL = url;
-		String token = invokePost(String.format("/login?user=%s&password=%s", username, password), res -> EntityUtils.toString(res.getEntity()));
+		String token = invokePost(String.format("/login?user=%s&password=%s", username, password), res -> {
+			int statusCode = res.getStatusLine().getStatusCode();
+			String resBodyString = EntityUtils.toString(res.getEntity());
+			if (statusCode == 200) return resBodyString;
+			else throw new APIException(String.format("Authentication failed (code %d): %s", statusCode, resBodyString));
+		});
 		return new SessionToken(url, token);
 	}
 	
