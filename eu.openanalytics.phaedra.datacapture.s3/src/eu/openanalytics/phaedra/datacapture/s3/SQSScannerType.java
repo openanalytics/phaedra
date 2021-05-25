@@ -90,9 +90,10 @@ public class SQSScannerType extends BaseScannerType {
 			int submitCount = 0;
 			for (Message msg: res.getMessages()) {
 				if (canProcess(msg, cfg)) {
-					submitTask(msg, cfg);
-					submitCount++;
-					sqs.deleteMessage(new DeleteMessageRequest(queue, msg.getReceiptHandle()));
+					if (submitTask(msg, cfg)) {
+						submitCount++;
+						sqs.deleteMessage(new DeleteMessageRequest(queue, msg.getReceiptHandle()));
+					}
 				}
 			}
 			
@@ -115,7 +116,7 @@ public class SQSScannerType extends BaseScannerType {
  		return true;
 	}
 	
-	private void submitTask(Message msg, ScannerConfig cfg) throws ScanException {
+	private boolean submitTask(Message msg, ScannerConfig cfg) throws ScanException {
 		MessageBody body = parseMessage(msg);
 		
 		Matcher match = S3_URL_PATTERN.matcher(body.url);
@@ -152,7 +153,7 @@ public class SQSScannerType extends BaseScannerType {
 			task.setModuleFilter(CaptureUtils.createModuleFilter(task.getConfigId(), body.captureWellData, body.captureSubWellData, body.captureImageData));
 			
 			EclipseLog.info(String.format("Submitting data capture job: %s", task.getSource()), Activator.PLUGIN_ID);
-			DataCaptureService.getInstance().queueTask(task, "SQS Scanner");
+			return DataCaptureService.getInstance().queueTask(task, "SQS Scanner");
 		} catch (DataCaptureException e) {
 			throw new ScanException("Failed to prepare datacapture task", e);
 		}
