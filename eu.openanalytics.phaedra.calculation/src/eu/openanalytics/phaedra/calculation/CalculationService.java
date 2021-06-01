@@ -202,7 +202,10 @@ public class CalculationService {
 
 				// Perform outlier detection, if the feature has any outlier detection rules attached to it.
 				FormulaRuleset outlierDetectionRuleset = outlierDetectionRulesets.get(f.getId());
-				if (outlierDetectionRuleset != null) OutlierDetectionService.getInstance().runOutlierDetection(outlierDetectionRuleset, plate);
+				if (outlierDetectionRuleset != null 
+						&& outlierDetectionRuleset.getRules() != null
+						&& !outlierDetectionRuleset.getRules().isEmpty()) 
+					OutlierDetectionService.getInstance().runOutlierDetection(outlierDetectionRuleset, plate);
 				
 				String norm = f.getNormalization();
 				if (norm != null && !norm.equals(NormalizationService.NORMALIZATION_NONE)) {
