@@ -61,14 +61,22 @@ public class RService {
 		} catch (InterruptedException e) {
 			throw new CoreException(new Status(IStatus.ERROR, Activator.PLUGIN_ID, "Interrupted while waiting for an R session"));
 		}
-		return rServiManager.getRServi("EmbeddedR");
+		
+		try {
+			return rServiManager.getRServi("EmbeddedR");
+		} catch (CoreException e) {
+			sessionLimiter.release();
+			throw e;
+		}
 	}
 	
 	public void closeSession(RServi session) {
+		sessionLimiter.release();
 		try {
 			session.close();
-		} catch (CoreException e) {}
-		sessionLimiter.release();
+		} catch (Exception e) {
+			EclipseLog.error("Failed to properly close R session", e, Activator.PLUGIN_ID);
+		}
 	}
 	
 	public void initialize() {
