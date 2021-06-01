@@ -264,6 +264,8 @@ public class ExperimentInspector extends DecoratedView {
 		String sourceFiles = ObjectPropertyService.getInstance().getStringValue(Experiment.class.getName(), experiment.getId(), EXP_SOURCE_FILES);
 		if (StringUtils.isNotBlank(sourceFiles))
 			sourceFilesTxt.setText(sourceFiles);
+		else 
+			sourceFilesTxt.setText(StringUtils.EMPTY);
 		
 		String comments = experiment.getComments();
 		if (comments == null || comments.isEmpty()) comments = "<None>";
