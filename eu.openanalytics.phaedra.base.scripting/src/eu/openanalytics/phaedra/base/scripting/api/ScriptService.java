@@ -27,6 +27,7 @@ public class ScriptService {
 	private IScriptEngine defaultEngine;
 	private ScriptCatalog catalog;
 	private FeatureTemplateCatalog featureTemplateCatalog;
+	private RuleSetTemplateCatalog ruleSetTemplateCatalog;
 
 	private ScriptService(SecureFileServer fs) {
 		// Hidden constructor
@@ -58,6 +59,7 @@ public class ScriptService {
 
 		catalog = new ScriptCatalog(fs);
 		featureTemplateCatalog = new FeatureTemplateCatalog(fs);
+		ruleSetTemplateCatalog = new RuleSetTemplateCatalog(fs);
 	}
 
 	public static synchronized ScriptService createInstance(SecureFileServer fs) {
@@ -90,6 +92,13 @@ public class ScriptService {
 	 */
 	public FeatureTemplateCatalog getFeatureTemplateCatalog() {
 		return featureTemplateCatalog;
+	}
+	
+	/**
+	 * Get the {@link FeatureTemplateCatalog} for the current environment.
+	 */
+	public RuleSetTemplateCatalog getRuleSetTemplateCatalog() {
+		return ruleSetTemplateCatalog;
 	}
 
 	/**

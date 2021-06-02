@@ -318,6 +318,37 @@ public class FormulaService extends BaseJPAService {
 		return rule;
 	}
 	
+	public FormulaRuleset creaFormulaRuleset(Feature feature, int rulesetType) {
+		if (feature == null) 
+			throw new IllegalArgumentException("Cannot create ruleset: null feature");
+		
+		FormulaRuleset ruleset = new FormulaRuleset();
+		ruleset.setFeature(feature);
+		ruleset.setType(rulesetType);
+		ruleset.setRules(new ArrayList<>());
+		checkCanEditRuleset(ruleset);
+		
+		save(ruleset);
+		
+		return ruleset;	
+	}
+	
+	public FormulaRule createFormulaRule(String ruleName, CalculationFormula formula, double threshold, int sequence, FormulaRuleset ruleset) {
+		checkCanEditRuleset(ruleset);
+		
+		FormulaRule rule = new FormulaRule();
+		rule.setRuleset(ruleset);
+		rule.setName(ruleName);
+		rule.setFormula(formula);
+		rule.setThreshold(threshold);
+		rule.setSequence(sequence);
+
+		ruleset.getRules().add(rule);
+		save(ruleset);
+		
+		return rule;
+	}
+	
 	public void validateRuleset(FormulaRuleset ruleset) throws CalculationException {
 		if (ruleset == null) throw new CalculationException("Invalid ruleset: null");
 		if (ruleset.getFeature() == null) throw new CalculationException("Invalid ruleset: no feature specified");

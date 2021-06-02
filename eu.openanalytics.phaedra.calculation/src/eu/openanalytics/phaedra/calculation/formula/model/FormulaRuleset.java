@@ -43,7 +43,7 @@ public class FormulaRuleset implements IValueObject, IOwnedObject {
 	
 	@IgnoreSizeOf
 	@BatchFetch(BatchFetchType.JOIN)
-	@OneToMany(mappedBy="ruleset", fetch=FetchType.LAZY, cascade=CascadeType.ALL, orphanRemoval=true)
+	@OneToMany(mappedBy="ruleset", fetch=FetchType.EAGER, cascade=CascadeType.ALL, orphanRemoval=true)
 	@OrderColumn(name="ruleset_sequence")
 	private List<FormulaRule> rules;
 
