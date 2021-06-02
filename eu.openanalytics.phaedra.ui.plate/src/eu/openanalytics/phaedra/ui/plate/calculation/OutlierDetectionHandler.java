@@ -57,7 +57,7 @@ public class OutlierDetectionHandler extends AbstractHandler {
 				.getRulesetsForProtocolClass(pClass.getId(), RulesetType.OutlierDetection.getCode())
 				.values().stream().collect(Collectors.toList());
 		
-		Map<Well, List<Feature>> outlierFeaturesPerWell = new HashMap<Well, List<Feature>>(); 
+		Map<Long, List<Feature>> outlierFeaturesPerWell = new HashMap<Long, List<Feature>>(); 
 		List<Well> outlierWells = plates.stream()
 				.flatMap(p -> PlateService.streamableList(p.getWells()).stream())
 				.filter(w -> {
@@ -65,15 +65,15 @@ public class OutlierDetectionHandler extends AbstractHandler {
 					for (FormulaRuleset rs: rulesets) {
 						boolean[] outliers = OutlierDetectionService.getInstance().getOutliers(w.getPlate(), rs.getFeature());
 						if (outliers[wellNr - 1]) {
-							if (outlierFeaturesPerWell.containsKey(w)) {
-								outlierFeaturesPerWell.get(w).add(rs.getFeature());
+							if (outlierFeaturesPerWell.containsKey(w.getId())) {
+								outlierFeaturesPerWell.get(w.getId()).add(rs.getFeature());
 							} else {
-								outlierFeaturesPerWell.put(w, new ArrayList<Feature>());
-								outlierFeaturesPerWell.get(w).add(rs.getFeature());
+								outlierFeaturesPerWell.put(w.getId(), new ArrayList<Feature>());
+								outlierFeaturesPerWell.get(w.getId()).add(rs.getFeature());
 							}
 						}
 					}
-					return outlierFeaturesPerWell.containsKey(w);
+					return outlierFeaturesPerWell.containsKey(w.getId());
 				})
 				.filter(w -> w.getStatus() != WellStatus.REJECTED_OUTLIER_PHAEDRA.getCode())
 				.collect(Collectors.toList());

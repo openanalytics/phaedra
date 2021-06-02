@@ -30,9 +30,9 @@ public class OutlierDetectionDialog extends TitleAreaDialog {
 	
 	private List<Plate> plates;
 	private List<Well> outliers;
-	Map<Well, List<Feature>> outlierFeaturesPerWell;
+	Map<Long, List<Feature>> outlierFeaturesPerWell;
 	
-	public OutlierDetectionDialog(Shell parentShell, List<Plate> plates, List<Well> outliers, Map<Well, List<Feature>> outlierFeaturesPerWell) {
+	public OutlierDetectionDialog(Shell parentShell, List<Plate> plates, List<Well> outliers, Map<Long, List<Feature>> outlierFeaturesPerWell) {
 		super(parentShell);
 		this.plates = plates;
 		this.outliers = outliers;
@@ -77,7 +77,7 @@ public class OutlierDetectionDialog extends TitleAreaDialog {
 		configs.add(ColumnConfigFactory.create("Plate", w -> ((Well) w).getPlate().getBarcode(), DataType.String, 200));
 		configs.add(ColumnConfigFactory.create("Well Type", w -> ((Well) w).getWellType(), DataType.String, 150));
 		configs.add(ColumnConfigFactory.create("Detected for feature(s)", w -> {
-			List<Feature> outlierFeatures = outlierFeaturesPerWell.get((Well) w);
+			List<Feature> outlierFeatures = outlierFeaturesPerWell.get(((Well) w).getId());
 			return outlierFeatures.stream().map(f -> f.getName()).collect(Collectors.joining(", "));
 		}, DataType.String, 200));
 		
