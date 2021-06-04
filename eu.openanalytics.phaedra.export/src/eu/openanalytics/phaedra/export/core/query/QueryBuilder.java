@@ -277,6 +277,14 @@ public class QueryBuilder {
 				sb.append(" AND P.APPROVE_USER LIKE '%" + user + "%'");
 			}
 		}
+		
+		if (!settings.getIncludeInvalidatedPlates()) {
+			sb.append(" AND (P.VALIDATE_STATUS IS NULL OR P.VALIDATE_STATUS >= 0)");
+		}
+
+		if (!settings.getIncludeDisapprovedPlates()) {
+			sb.append(" AND (P.APPROVE_STATUS IS NULL OR P.APPROVE_STATUS >= 0)");
+		}
 	}
 
 	private void addWellFilters(StringBuilder sb, ExportSettings settings) {
