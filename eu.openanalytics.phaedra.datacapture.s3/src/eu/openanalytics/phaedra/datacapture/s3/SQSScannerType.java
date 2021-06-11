@@ -5,7 +5,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Map.Entry;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -192,9 +191,9 @@ public class SQSScannerType extends BaseScannerType {
 		long protocolId = msg.protocolId;
 		if (protocolId == 0) protocolId = cfg.protocolId;
 		if (protocolId == 0) {
-			for (Entry<String, Long> entry: cfg.keyMappings.entrySet()) {
-				if (Pattern.matches(entry.getKey(), msg.url)) {
-					protocolId = entry.getValue();
+			for (String pattern: cfg.orderedPatterns) {
+				if (Pattern.matches(pattern, msg.url)) {
+					protocolId = cfg.patternMappings.get(pattern);
 					break;
 				}
 			}
@@ -225,7 +224,8 @@ public class SQSScannerType extends BaseScannerType {
 			Element mappingTag = (Element) mappingTags.item(i);
 			String pattern = XmlUtils.getNodeByName(mappingTag, "pattern").getTextContent();
 			Long protocolId = Long.valueOf(XmlUtils.getNodeByName(mappingTag, "protocol").getTextContent());
-			cfg.keyMappings.put(pattern, protocolId);
+			cfg.patternMappings.put(pattern, protocolId);
+			cfg.orderedPatterns.add(pattern);
 		}
 		
 		return cfg;
@@ -258,6 +258,7 @@ public class SQSScannerType extends BaseScannerType {
 		public long protocolId;
 		
 		public List<String> queues = new ArrayList<>();
-		public Map<String, Long> keyMappings = new HashMap<>();
+		public Map<String, Long> patternMappings = new HashMap<>();
+		public List<String> orderedPatterns = new ArrayList<>();
 	}
 }
