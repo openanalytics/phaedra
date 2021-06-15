@@ -360,7 +360,7 @@ public class ProtocolUIService extends EventManager implements IFeatureProvider 
 				memento.save(writer);
 				UserService.getInstance().setPreferenceValue("Memento", "ProtocolUIState", writer.toString());
 			} catch (Exception e) {
-				EclipseLog.error("Failed to save ProtocolUI state", e, Activator.getDefault());
+				// Mementos may fail to save if the DB connection is already closed at this point.
 			}
 		});
 	}
