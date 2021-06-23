@@ -59,21 +59,21 @@ public class RestTemplate implements AutoCloseable {
 	
 	public <T> T postForObject(String url, String body, Class<T> objectClass) throws IOException {
 		HttpPost post = new HttpPost(url);
-		post.setEntity(new StringEntity(body));
+		post.setEntity(new StringEntity(body, StandardCharsets.UTF_8));
 		post.addHeader("Content-Type", "application/json");
 		return executeRequestForObject(post, objectClass);
 	}
 	
 	public String postForString(String url, String body) throws IOException {
 		HttpPost post = new HttpPost(url);
-		post.setEntity(new StringEntity(body));
+		post.setEntity(new StringEntity(body, StandardCharsets.UTF_8));
 		post.addHeader("Content-Type", "application/json");
 		return executeRequestForString(post);
 	}
 	
 	public void post(String url, String body, ResponseConsumer responseConsumer) throws IOException {
 		HttpPost post = new HttpPost(url);
-		post.setEntity(new StringEntity(body));
+		post.setEntity(new StringEntity(body, StandardCharsets.UTF_8));
 		post.addHeader("Content-Type", "application/json");
 		executeRequest(post, responseConsumer);
 	}
