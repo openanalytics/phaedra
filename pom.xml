@@ -1,4 +1,5 @@
-<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
 	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
 	<modelVersion>4.0.0</modelVersion>
 	<groupId>eu.openanalytics.phaedra</groupId>
@@ -26,19 +27,19 @@
 			<url>https://nexus.openanalytics.eu/repository/releases/</url>
 		</repository>
 	</distributionManagement>
-	
+
 	<modules>
 		<module>eu.openanalytics.phaedra.jre</module>
 		<module>eu.openanalytics.phaedra.targetdef</module>
 		<module>eu.openanalytics.phaedra.product.build</module>
-		
+
 		<module>eu.openanalytics.phaedra</module>
 		<module>eu.openanalytics.phaedra.app</module>
 		<module>eu.openanalytics.phaedra.app.headless</module>
 		<module>eu.openanalytics.phaedra.product</module>
-		
+
 		<module>eu.openanalytics.phaedra.base.thirdparty</module>
-		
+
 		<module>eu.openanalytics.phaedra.base</module>
 		<module>eu.openanalytics.phaedra.base.bootstrap</module>
 		<module>eu.openanalytics.phaedra.base.cache</module>
@@ -65,7 +66,7 @@
 		<module>eu.openanalytics.phaedra.base.ui.icons</module>
 		<module>eu.openanalytics.phaedra.base.ui.trafficlight</module>
 		<module>eu.openanalytics.phaedra.base.ui.util</module>
-		<module>eu.openanalytics.phaedra.base.util</module>	
+		<module>eu.openanalytics.phaedra.base.util</module>
 		<module>eu.openanalytics.phaedra.api.client</module>
 
 		<module>eu.openanalytics.phaedra.base.imaging</module>
@@ -73,7 +74,7 @@
 		<module>eu.openanalytics.phaedra.base.imaging.jp2k.openjpeg</module>
 		<module>eu.openanalytics.phaedra.base.imaging.overlay</module>
 		<module>eu.openanalytics.phaedra.base.imaging.util</module>
-		
+
 		<module>eu.openanalytics.phaedra.base.r</module>
 		<module>eu.openanalytics.phaedra.base.r.rservi</module>
 		<module>eu.openanalytics.phaedra.base.r.libs</module>
@@ -84,7 +85,7 @@
 		<module>eu.openanalytics.phaedra.base.r.server.linux.gtk.x86_64</module>
 		<module>eu.openanalytics.phaedra.base.r.server.win32.win32.x86_64</module>
 		<module>eu.openanalytics.phaedra.base.r.server.macosx.cocoa.x86_64</module>
-		
+
 		<module>eu.openanalytics.phaedra.base.ui</module>
 		<module>eu.openanalytics.phaedra.base.ui.admin</module>
 		<module>eu.openanalytics.phaedra.base.ui.charting</module>
@@ -97,7 +98,7 @@
 		<module>eu.openanalytics.phaedra.base.ui.search</module>
 		<module>eu.openanalytics.phaedra.base.ui.thumbnailviewer</module>
 		<module>eu.openanalytics.phaedra.base.ui.volumerenderer</module>
-		
+
 		<module>eu.openanalytics.phaedra.hcs</module>
 		<module>eu.openanalytics.phaedra.calculation</module>
 		<module>eu.openanalytics.phaedra.calculation.hooks</module>
@@ -123,7 +124,7 @@
 		<module>eu.openanalytics.phaedra.validation</module>
 		<module>eu.openanalytics.phaedra.wellimage</module>
 		<module>eu.openanalytics.phaedra.project</module>
-		
+
 		<module>eu.openanalytics.phaedra.hcs.ui</module>
 		<module>eu.openanalytics.phaedra.ui.cellprofiler</module>
 		<module>eu.openanalytics.phaedra.ui.columbus</module>
@@ -143,7 +144,7 @@
 		<module>eu.openanalytics.phaedra.ui.wellimage</module>
 		<module>eu.openanalytics.phaedra.ui.project</module>
 	</modules>
-	
+
 	<build>
 		<plugins>
 			<plugin>
@@ -198,7 +199,7 @@
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-javadoc-plugin</artifactId>
-				<!-- <version>3.0.0-M1</version> -->
+				<version>3.3.0</version>
 				<configuration>
 					<encoding>ISO-8859-1</encoding>
 					<doclint>none</doclint>
@@ -215,4 +216,18 @@
 			</plugin>
 		</plugins>
 	</build>
+
+	<reporting>
+		<plugins>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-javadoc-plugin</artifactId>
+				<version>3.3.0</version>
+				<configuration>
+					<encoding>ISO-8859-1</encoding>
+					<doclint>none</doclint>
+				</configuration>
+			</plugin>
+		</plugins>
+	</reporting>
 </project>
