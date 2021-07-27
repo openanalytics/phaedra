@@ -10,6 +10,7 @@ import java.util.List;
 
 import javax.persistence.PersistenceException;
 
+import eu.openanalytics.phaedra.base.db.JDBCUtils;
 import eu.openanalytics.phaedra.base.environment.Screening;
 import eu.openanalytics.phaedra.base.util.misc.EclipseLog;
 import eu.openanalytics.phaedra.datacapture.metrics.model.ServerMetric;
@@ -35,8 +36,8 @@ public class ServerMetricDAO {
 		
 		try (Connection conn = getConnection()) {
 			try (PreparedStatement stmt = conn.prepareStatement(queryString)) {
-				stmt.setObject(1, from);
-				stmt.setObject(2, to);
+				stmt.setObject(1, new java.sql.Timestamp(from.getTime()));
+				stmt.setObject(2, new java.sql.Timestamp(to.getTime()));
 				ResultSet rs = stmt.executeQuery();
 				values = mapValues(rs);
 			}
@@ -57,14 +58,11 @@ public class ServerMetricDAO {
 		PreparedStatement ps = null;
 		try (Connection conn = Screening.getEnvironment().getJDBCConnection()) {
 			ps = conn.prepareStatement(
-					"insert into phaedra.hca_dc_metric m"
-						+ " (metric_id,"
-						+ " timestamp,"
-						+ " disk_usage,"
-						+ " ram_usage,"
-						+ " cpu_usage,"
-						+ " dl_speed,"
-						+ " ul_speed) values(phaedra.hca_dc_metric_s.nextval,?,?,?,?,?,?)");
+					"insert into phaedra.hca_dc_metric"
+						+ " (metric_id, timestamp, disk_usage, ram_usage, cpu_usage, dl_speed, ul_speed)"
+						+ " values(" + JDBCUtils.getSequenceNextValSQL("phaedra.hca_dc_metric_s")
+						+ ",?,?,?,?,?,?)");
+			
 			ps.setTimestamp(1, new java.sql.Timestamp(serverMetric.getTimestamp().getTime()));
 			ps.setLong(2, serverMetric.getDiskUsage());
 			ps.setLong(3, serverMetric.getRamUsage());

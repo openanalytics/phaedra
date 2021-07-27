@@ -14,7 +14,7 @@ public class MetricCollector {
 	private static Sigar sigar;
 	private static boolean running = false;
 	
-	private static ServerMetricDAO serverMetricDAO;
+	private static ServerMetricDAO serverMetricDAO = new ServerMetricDAO();
 	private static Thread collectorThread;
 	
 	public static void setTimeInterval(long milliseconds) {
@@ -29,7 +29,7 @@ public class MetricCollector {
 	}
 	
 	private static void setSigar() {
-		if(sigar == null) { 
+		if (sigar == null) { 
 			sigar = new Sigar();
         }
 		ServerMetrics.setSigar(sigar);
@@ -65,7 +65,7 @@ public class MetricCollector {
 	}
 	
 	public static boolean startCollectorThread() {
-		if(!running){
+		if (!running) {
 			running = true;
 			setSigar();
 			Runnable myRunnable = () -> collectorThread();
