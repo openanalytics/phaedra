@@ -57,26 +57,21 @@ public class WellSpiderLayer extends PlatesLayer {
 		dataAccessor = CalculationService.getInstance().getAccessor(getPlate());
 
 		allFeatures = PlateUtils.getFeatures(dataAccessor.getPlate());
-		allFeatures = CollectionUtils.findAll(allFeatures, ProtocolUtils.KEY_FEATURES);
 		allFeatures = CollectionUtils.findAll(allFeatures, ProtocolUtils.NUMERIC_FEATURES);
 
 		protocolId = dataAccessor.getPlate().getExperiment().getProtocol().getId();
 
 		if (features == null || features.isEmpty()) {
 			features = new ArrayList<Feature>();
-			insertDefaults();
+			
+			for (int i = 0; i < allFeatures.size(); i++) {
+				String setting = GridState.getStringValue(protocolId, getId(), i + "");
+				if (setting != "" && setting != null) features.add(allFeatures.get(Integer.parseInt(setting)));
+			}
 		}
-		if(features.isEmpty()) features = CollectionUtils.findAll(allFeatures, ProtocolUtils.KEY_FEATURES);
+		if (features.isEmpty()) features = CollectionUtils.findAll(allFeatures, ProtocolUtils.KEY_FEATURES);
+		
 		initialized = true;
-	}
-
-	private void insertDefaults() {
-		int featureCount = allFeatures.size();
-		for (int i = 0; i < featureCount; i++) {
-			String setting = GridState.getStringValue(protocolId, getId(), i + "");
-			if (setting != "" && setting != null)
-				features.add(allFeatures.get(Integer.parseInt(setting)));
-		}
 	}
 
 	@Override
@@ -93,7 +88,7 @@ public class WellSpiderLayer extends PlatesLayer {
 	private void doApplySettings(boolean[] enabledFeatures) {
 		features.clear();
 		for (int i = 0; i < allFeatures.size(); i++) {
-			if (enabledFeatures[i] && i > 0) {
+			if (enabledFeatures[i] && i >= 0) {
 				features.add(allFeatures.get(i));
 				GridState.saveValue(protocolId, getId(), i + "", i + "");
 			} else {
