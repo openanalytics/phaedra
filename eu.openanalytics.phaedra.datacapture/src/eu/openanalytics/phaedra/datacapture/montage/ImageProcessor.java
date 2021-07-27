@@ -173,7 +173,7 @@ public class ImageProcessor {
 			try {
 				Montage.montage(inputFiles, (fieldLayout == null) ? null : fieldLayout.getLayoutString(), montageConfig.padding, outputFile);
 			} catch (IOException e) {
-				throw new DataCaptureException("Failed to montage images", e);
+				throw new DataCaptureException(String.format("Failed to montage images for well %s: %s", wellId, e.getMessage()), e);
 			}
 		}
 	}
