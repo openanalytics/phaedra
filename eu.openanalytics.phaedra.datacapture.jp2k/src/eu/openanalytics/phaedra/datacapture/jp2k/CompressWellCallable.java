@@ -8,14 +8,15 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 
-import eu.openanalytics.phaedra.base.console.ConsoleManager;
 import eu.openanalytics.phaedra.base.imaging.jp2k.CodecFactory;
 import eu.openanalytics.phaedra.base.imaging.jp2k.IEncodeAPI;
 import eu.openanalytics.phaedra.base.imaging.util.IMConverter;
 import eu.openanalytics.phaedra.base.imaging.util.ImageIdentifier;
 import eu.openanalytics.phaedra.base.imaging.util.placeholder.PlaceHolderFactory;
 import eu.openanalytics.phaedra.base.util.io.FileUtils;
+import eu.openanalytics.phaedra.base.util.misc.EclipseLog;
 import eu.openanalytics.phaedra.base.util.misc.NumberUtils;
+import eu.openanalytics.phaedra.datacapture.Activator;
 import eu.openanalytics.phaedra.datacapture.jp2k.config.ComponentConfig;
 import eu.openanalytics.phaedra.datacapture.jp2k.config.CompressionConfig;
 import eu.openanalytics.phaedra.datacapture.jp2k.config.Config;
@@ -58,10 +59,7 @@ public class CompressWellCallable implements Callable<String[]>, Serializable {
 			if (inputFile == null) {
 				// Generate placeholder(s) based on config.
 				String[] phs = generatePlaceholders(component);
-				for (String ph: phs) {
-					filesToCompress.add(ph);
-					componentIndicesPerFile.add(component.id);
-				}
+				inputFile = phs[0];
 			} else {
 				// Before proceeding, verify the image dimensions match.
 				int[] dimensions = ImageIdentifier.identify(inputFile);
@@ -71,29 +69,24 @@ public class CompressWellCallable implements Callable<String[]>, Serializable {
 					if (expectedDimensions[0] != dimensions[0] || expectedDimensions[1] != dimensions[1]) {
 						// The image dimensions differ from the expected dimensions.
 						String well = NumberUtils.getWellCoordinate(row+1, column+1);
-						ConsoleManager.getInstance().print(
-								"WARNING: Well " + well + " has unexpected image size: " + dimensions[0] + "x" + dimensions[1] 
-										+ " at channel " + component.id + ". Skipping image.");
+						EclipseLog.warn("WARNING: Well " + well + " has unexpected image size: " + dimensions[0] + "x" + dimensions[1] 
+								+ " at channel " + component.id + ". Skipping image.", Activator.PLUGIN_ID);
 						// Use a placeholder instead.
 						String[] phs = generatePlaceholders(component);
-						for (String ph: phs) {
-							filesToCompress.add(ph);
-							componentIndicesPerFile.add(component.id);
-						}
-						continue;
+						inputFile = phs[0];
 					}
 				}
-				
-				// Build a list of files to compress.
-				// Usually (without splitting), 1 component gives 1 file.
-				String[] processedFiles = new String[]{inputFile};
-				processedFiles = applyConvert(component, processedFiles);
-				processedFiles = checkName(component, processedFiles);
-				
-				for (String file: processedFiles) {
-					filesToCompress.add(file);
-					componentIndicesPerFile.add(component.id);
-				}
+			}
+			
+			// Build a list of files to compress.
+			// Usually (without splitting), 1 component gives 1 file.
+			String[] processedFiles = new String[]{ inputFile };
+			processedFiles = applyConvert(component, processedFiles);
+			processedFiles = checkName(component, processedFiles);
+			
+			for (String file: processedFiles) {
+				filesToCompress.add(file);
+				componentIndicesPerFile.add(component.id);
 			}
 		}
 		
