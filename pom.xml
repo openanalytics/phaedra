@@ -26,6 +26,11 @@
 			<name>OpenAnalytics Release Repository</name>
 			<url>https://nexus.openanalytics.eu/repository/releases/</url>
 		</repository>
+		<site>
+			<id>oa-nexus-docs</id>
+			<name>Open Analytics Maven Docs Repository</name>
+			<url>dav:https://nexus.openanalytics.eu/repository/docs/phaedra/${project.version}</url>
+		</site>
 	</distributionManagement>
 
 	<modules>
@@ -203,6 +208,7 @@
 				<configuration>
 					<encoding>ISO-8859-1</encoding>
 					<doclint>none</doclint>
+					<excludePackageNames>eu.openanalytics.phaedra:eu.openanalytics.phaedra.base.r.*</excludePackageNames>
 				</configuration>
 				<executions>
 					<execution>
@@ -214,6 +220,25 @@
 					</execution>
 				</executions>
 			</plugin>
+			<!-- <plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-site-plugin</artifactId>
+				<version>3.7.1</version>
+				<configuration>
+					<encoding>ISO-8859-1</encoding>
+					<doclint>none</doclint>
+					<archiveExcludes>eu.openanalytics.phaedra:eu.openanalytics.phaedra.base.r.*</archiveExcludes>
+				</configuration>
+			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-project-info-reports-plugin</artifactId>
+				<version>3.0.0</version>
+				<configuration>
+					<encoding>ISO-8859-1</encoding>
+					<doclint>none</doclint>
+				</configuration>
+			</plugin> -->
 		</plugins>
 	</build>
 
@@ -222,12 +247,19 @@
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-javadoc-plugin</artifactId>
-				<version>3.3.0</version>
 				<configuration>
 					<encoding>ISO-8859-1</encoding>
 					<doclint>none</doclint>
+					<failOnError>false</failOnError>
 				</configuration>
 			</plugin>
+			<!-- <plugin> <groupId>org.apache.maven.plugins</groupId> <artifactId>maven-site-plugin</artifactId> 
+				<version>3.7.1</version> <configuration> <encoding>ISO-8859-1</encoding> 
+				<doclint>none</doclint> </configuration> </plugin> <plugin> <groupId>org.apache.maven.plugins</groupId> 
+				<artifactId>maven-project-info-reports-plugin</artifactId> <version>3.0.0</version> 
+				</plugin> -->
+			<!-- <plugin> <groupId>org.apache.maven.plugins</groupId> <artifactId>maven-javadoc-plugin</artifactId> 
+				<configuration> <failOnError>false</failOnError> </configuration> </plugin> -->
 		</plugins>
 	</reporting>
 </project>
