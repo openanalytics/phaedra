@@ -96,7 +96,12 @@ public class ServerMetricDAO {
 			long timestamp = rs.getTimestamp(2).getTime();
 			long diskUsage = rs.getLong(3);
 			long ramUsage = rs.getLong(4);
-			Double cpu = (Double) rs.getObject(5);
+			
+			Double cpu = 0.0;
+			Object cpuValue = rs.getObject(5);
+			if (cpuValue instanceof Number) cpu = ((Number) cpuValue).doubleValue();
+			else if (cpuValue instanceof Double) cpu = (Double) cpuValue;
+			
 			long downloadSpeed = rs.getLong(6);
 			long uploadSpeed = rs.getLong(7);
 
