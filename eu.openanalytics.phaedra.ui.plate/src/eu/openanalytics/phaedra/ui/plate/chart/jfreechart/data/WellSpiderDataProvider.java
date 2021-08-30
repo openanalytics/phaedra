@@ -15,12 +15,9 @@ import eu.openanalytics.phaedra.calculation.PlateDataAccessor;
 import eu.openanalytics.phaedra.calculation.stat.StatService;
 import eu.openanalytics.phaedra.model.plate.util.PlateUtils;
 import eu.openanalytics.phaedra.model.plate.vo.Well;
-import eu.openanalytics.phaedra.model.protocol.ProtocolService;
 import eu.openanalytics.phaedra.model.protocol.util.ProtocolUtils;
 import eu.openanalytics.phaedra.model.protocol.vo.Feature;
 import eu.openanalytics.phaedra.model.protocol.vo.ProtocolClass;
-import eu.openanalytics.phaedra.model.protocol.vo.WellType;
-import eu.openanalytics.phaedra.ui.protocol.ProtocolUIService;
 
 public class WellSpiderDataProvider implements IDataProvider<Well> {
 
@@ -31,14 +28,14 @@ public class WellSpiderDataProvider implements IDataProvider<Well> {
 		this.well = well;
 
 		this.series = new ArrayList<String>();
-		series.add(ProtocolService.getInstance().getLowTypeDefaultCode());
+//		series.add(ProtocolService.getInstance().getLowTypeDefaultCode());
 		if (well.getCompound() != null) {
 			series.add(well.getCompound().toString());
 		} else {
 			series.add(NumberUtils.getWellCoordinate(well.getRow(), well.getColumn())
 					+ " (" + well.getWellType() + ")");
 		}
-		series.add(ProtocolService.getInstance().getHighTypeDefaultCode());
+//		series.add(ProtocolService.getInstance().getHighTypeDefaultCode());
 	}
 
 	@Override
@@ -88,7 +85,7 @@ public class WellSpiderDataProvider implements IDataProvider<Well> {
 	@Override
 	public double[] getValue(Well item, String[] parameters, int row) {
 		PlateDataAccessor accessor = CalculationService.getInstance().getAccessor(item.getPlate());
-		String seriesName = parameters[0];
+//		String seriesName = parameters[0];
 		double[] values = new double[parameters.length];
 		for (int i=1; i<parameters.length; i++) {
 			String featureName = parameters[i];
@@ -98,16 +95,25 @@ public class WellSpiderDataProvider implements IDataProvider<Well> {
 			String normalization = f.getNormalization();
 
 			// Allow a custom normalization via the active feature selection.
-			Feature activeFeature = ProtocolUIService.getInstance().getCurrentFeature();
-			if (f.equals(activeFeature)) normalization = ProtocolUIService.getInstance().getCurrentNormalization();
+//			Feature activeFeature = ProtocolUIService.getInstance().getCurrentFeature();
+//			if (f.equals(activeFeature)) normalization = ProtocolUIService.getInstance().getCurrentNormalization();
 
-			if (ProtocolUtils.isControl(seriesName)) {
-				WellType wellType = ProtocolService.getInstance().getWellTypeByCode(seriesName).orElse(null);
-				values[i] = StatService.getInstance().calculate("mean", item.getPlate(), f, wellType, normalization);
-			} else {
+//			if (ProtocolUtils.isControl(seriesName)) {
+//				WellType wellType = ProtocolService.getInstance().getWellTypeByCode(seriesName).orElse(null);
+//				values[i] = StatService.getInstance().calculate("mean", item.getPlate(), f, wellType, normalization);
+//			} else {
 				values[i] = accessor.getNumericValue(item, f, normalization);
-			}
+//			}
+			
+			double min = StatService.getInstance().calculate("min", item.getPlate(), f, null, normalization);
+			double max = StatService.getInstance().calculate("max", item.getPlate(), f, null, normalization);
+			double scaledValue = (values[i] - min) / (max - min) * 100;
+			
+			System.out.println(item + ", " + featureName + ", " + values[i] + " -> " + scaledValue);
+			values[i] = scaledValue;
+			
 		}
+		
 		return values;
 	}
 
