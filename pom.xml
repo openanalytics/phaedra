@@ -220,25 +220,19 @@
 					</execution>
 				</executions>
 			</plugin>
-			<!-- <plugin>
-				<groupId>org.apache.maven.plugins</groupId>
-				<artifactId>maven-site-plugin</artifactId>
-				<version>3.7.1</version>
-				<configuration>
-					<encoding>ISO-8859-1</encoding>
-					<doclint>none</doclint>
-					<archiveExcludes>eu.openanalytics.phaedra:eu.openanalytics.phaedra.base.r.*</archiveExcludes>
-				</configuration>
-			</plugin>
+
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
-				<artifactId>maven-project-info-reports-plugin</artifactId>
-				<version>3.0.0</version>
-				<configuration>
-					<encoding>ISO-8859-1</encoding>
-					<doclint>none</doclint>
-				</configuration>
-			</plugin> -->
+				<artifactId>maven-site-plugin</artifactId>
+				<version>3.9.1</version>
+				<dependencies>
+					<dependency>
+						<groupId>org.apache.maven.wagon</groupId>
+						<artifactId>wagon-webdav-jackrabbit</artifactId>
+						<version>3.4.1</version>
+					</dependency>
+				</dependencies>
+			</plugin>
 		</plugins>
 	</build>
 
@@ -248,18 +242,9 @@
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-javadoc-plugin</artifactId>
 				<configuration>
-					<encoding>ISO-8859-1</encoding>
-					<doclint>none</doclint>
 					<failOnError>false</failOnError>
 				</configuration>
 			</plugin>
-			<!-- <plugin> <groupId>org.apache.maven.plugins</groupId> <artifactId>maven-site-plugin</artifactId> 
-				<version>3.7.1</version> <configuration> <encoding>ISO-8859-1</encoding> 
-				<doclint>none</doclint> </configuration> </plugin> <plugin> <groupId>org.apache.maven.plugins</groupId> 
-				<artifactId>maven-project-info-reports-plugin</artifactId> <version>3.0.0</version> 
-				</plugin> -->
-			<!-- <plugin> <groupId>org.apache.maven.plugins</groupId> <artifactId>maven-javadoc-plugin</artifactId> 
-				<configuration> <failOnError>false</failOnError> </configuration> </plugin> -->
 		</plugins>
 	</reporting>
 </project>
