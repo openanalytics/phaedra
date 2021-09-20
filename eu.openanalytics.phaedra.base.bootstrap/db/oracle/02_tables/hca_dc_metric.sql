@@ -41,3 +41,16 @@ CREATE SEQUENCE hca_dc_metric_s
 GRANT INSERT, UPDATE, DELETE ON hca_dc_metric to phaedra_role_crud;
 GRANT SELECT ON  hca_dc_metric_s to phaedra_role_crud;
 GRANT SELECT ON  hca_dc_metric to phaedra_role_read;
+
+
+-- -----------------------------------------------------------------------
+-- alter table
+-- -----------------------------------------------------------------------
+
+ALTER TABLE hca_dc_metric
+	ADD total_heap_size number;
+	
+ALTER TABLE hca_dc_metric
+	ADD heap_usage number;
+	
+

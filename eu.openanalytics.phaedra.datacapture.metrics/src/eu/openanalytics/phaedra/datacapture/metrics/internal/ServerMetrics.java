@@ -19,6 +19,9 @@ public class ServerMetrics {
 	private static long physicalMemUsed = 0;
 	private static double cpuUsed = 0;
 	
+	private static long totalHeapSize = 0;
+	private static long heapUsage = 0;
+	
 	private static void checkSigar() {
 		if(sigar == null) sigar = new Sigar();
 	}
@@ -45,6 +48,7 @@ public class ServerMetrics {
 			diskMetrics();
 			physicalMemMetrics();
 			cpuMetrics();
+			heapMemMetrics();
 			return true;
 		} catch (SigarException e) {
         	EclipseLog.error("Server Metrics sigar exception: "+e.getMessage(), e, Activator.getDefault());
@@ -62,6 +66,12 @@ public class ServerMetrics {
 		Mem	physicalMemory = sigar.getMem();
 		physicalMemTotal = physicalMemory.getRam() * 1024 * 1024;
 		physicalMemUsed = physicalMemory.getActualUsed();
+	}
+	
+	private static void heapMemMetrics() {
+		Runtime runtime = Runtime.getRuntime();
+		totalHeapSize = runtime.totalMemory(); 
+		heapUsage = totalHeapSize - runtime.freeMemory();
 	}
 	
 	private static void cpuMetrics() throws SigarException {
@@ -92,6 +102,16 @@ public class ServerMetrics {
 	public static double getCpu() {
 		checkLastUpdate();
 		return cpuUsed;
+	}
+	
+	public static long getTotalHealSize() {
+		checkLastUpdate();
+		return totalHeapSize;
+	}
+	
+	public static long getHeapUsage() {
+		checkLastUpdate();
+		return heapUsage;
 	}
 
 }

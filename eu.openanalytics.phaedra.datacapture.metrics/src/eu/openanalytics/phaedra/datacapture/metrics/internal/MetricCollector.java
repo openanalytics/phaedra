@@ -57,9 +57,13 @@ public class MetricCollector {
 		serverMetric.setDiskUsage(ServerMetrics.getDiskUsed());
 		serverMetric.setRamUsage(ServerMetrics.getPhysicalUsed());
 		
+		serverMetric.setTotalHeapSize(ServerMetrics.getTotalHealSize());
+		serverMetric.setHeapUsage(ServerMetrics.getHeapUsage());
+		
 		serverMetric.setUploadSpeed(NetworkMetrics.getUploadSpeed());
 		serverMetric.setDownloadSpeed(NetworkMetrics.getDownloadSpeed());
 		serverMetric.setTimestamp(new Date(System.currentTimeMillis()));
+		
 		
 		return serverMetric;
 	}

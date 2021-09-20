@@ -66,6 +66,8 @@ public class MetricsService {
             	metricObject.setDownloadSpeed( formatMethod(metrics, e -> e.getDownloadSpeed(), method) );
             	metricObject.setUploadSpeed( formatMethod(metrics, e -> e.getUploadSpeed(), method) );
             	metricObject.setRamUsage( formatMethod(metrics, e -> e.getRamUsage(), method) );
+            	metricObject.setTotalHeapSize( formatMethod(metrics, e -> e.getTotalHeapSize(), method) );
+            	metricObject.setHeapUsage( formatMethod(metrics, e -> e.getHeapUsage(), method) );
             	
             	returnList.add(metricObject);
             });

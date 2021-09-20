@@ -11,6 +11,9 @@ public class ServerMetric {
 	private long ramUsage; 
 	private double cpu;
 	
+	private long totalHeapSize;
+	private long heapUsage; 
+	
 	private long downloadSpeed;
 	private long uploadSpeed;
 
@@ -57,6 +60,22 @@ public class ServerMetric {
 		this.cpu = cpu;
 	}
 	
+	public long getTotalHeapSize() {
+		return totalHeapSize;
+	}
+
+	public void setTotalHeapSize(long totalHeapSize) {
+		this.totalHeapSize = totalHeapSize;
+	}
+
+	public long getHeapUsage() {
+		return heapUsage;
+	}
+
+	public void setHeapUsage(long heapUsage) {
+		this.heapUsage = heapUsage;
+	}
+
 	public long getDownloadSpeed() {
 		return downloadSpeed;
 	}
