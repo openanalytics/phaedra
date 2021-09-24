@@ -78,7 +78,6 @@ import eu.openanalytics.phaedra.ui.curve.CompoundWithGrouping;
 import eu.openanalytics.phaedra.ui.curve.MultiploCompound;
 import eu.openanalytics.phaedra.ui.curve.grid.GridColumnGroup;
 import eu.openanalytics.phaedra.validation.ValidationService.CompoundValidationStatus;
-import eu.openanalytics.phaedra.validation.ValidationService.EntityStatus;
 import eu.openanalytics.phaedra.validation.ValidationService.PlateValidationStatus;
 import eu.openanalytics.phaedra.wellimage.ImageRenderService;
 
@@ -168,9 +167,9 @@ public class CompoundContentProvider extends RichColumnAccessor<CompoundWithGrou
 			ICurveFitModel model = CurveFitService.getInstance().getModel(curveSettings.getModelId());
 			if (model == null) continue;
 			
-			List<Definition> params = model.getOutputKeyParameters();
+			List<Definition> params = model.getOutputParameters(null);
 			for (Definition param: params) {
-				columnSpecList.add(new ColumnSpec(param, 60, feature, c -> {
+				ColumnSpec spec = new ColumnSpec(param, 60, feature, c -> {
 					// CR-032: PHA-903: Hide feature specific information for invalidated compounds
 					if (CompoundValidationStatus.INVALIDATED.matches(c)) return null;
 					
@@ -178,7 +177,9 @@ public class CompoundContentProvider extends RichColumnAccessor<CompoundWithGrou
 					if (curve == null) return null;
 					Value value = CurveParameter.find(curve.getOutputParameters(), param.name);
 					return CurveParameter.renderValue(value, curve, this.dataFormatSupport.get());
-				}));
+				});
+				spec.defaultHidden = !param.key;
+				columnSpecList.add(spec);
 			}
 			columnSpecList.add(new ColumnSpec("Curve", null, 100, feature, c -> {
 				// // CR-032: PHA-903: Hide curve graph for invalidated compounds 
