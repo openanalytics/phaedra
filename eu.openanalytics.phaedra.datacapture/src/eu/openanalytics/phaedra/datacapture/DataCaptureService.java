@@ -364,10 +364,16 @@ public class DataCaptureService extends BaseJPAService {
 	}
 	
 	public List<SavedLogEvent> getSavedEvents(Date from, Date to) {
+		return getSavedEvents(from, to, getServerId());
+	}
+	
+	public List<SavedLogEvent> getSavedEvents(Date from, Date to, String serverId) {
 		if (from == null) from = new Date(0);
 		if (to == null) to = new Date();
-		String jpql = "SELECT e FROM SavedLogEvent e WHERE e.date >= ?1 AND e.date <= ?2 AND e.serverId = ?3 ORDER BY e.date desc";
-		List<SavedLogEvent> items = getList(jpql, SavedLogEvent.class, from, to, getServerId());
+		String jpql = "SELECT e FROM SavedLogEvent e WHERE e.date >= ?1 AND e.date <= ?2";
+		if (serverId != null) jpql += " AND e.serverId = '" + serverId + "'";
+		jpql += " ORDER BY e.date desc";
+		List<SavedLogEvent> items = getList(jpql, SavedLogEvent.class, from, to);
 		return items;
 	}
 	
