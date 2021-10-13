@@ -155,15 +155,17 @@ public class SubwellDataProcessor {
 			} catch (ParseException e) {
 				throw new DataCaptureException("Failed to parse subwell data file", e);
 			}
+			if (parsedModel == null || parsedModel.getPlates().length == 0 || parsedModel.getPlate(0).getWells().length == 0) continue;
 			
-			if (parsedModel == null || parsedModel.getPlates().length == 0 || parsedModel.getPlate(0).getWells().length == 0) return;
 			well = parsedModel.getPlate(0).getWell(1,1);
+			well.addKeyword("Field", field);
+			parsedFields.add(well);
 			
 			// Get a set of all available features.
-			parsedFeatures = well.getSubWellData().keySet().toArray(new String[0]);
-			parsedFields.add(well);
-			well.addKeyword("Field", field);
+			if (parsedFeatures == null || parsedFeatures.length == 0) parsedFeatures = well.getSubWellData().keySet().toArray(new String[0]);
 		}
+		
+		if (parsedFeatures == null || parsedFeatures.length == 0) return;
 		
 		// Find out which features need to be updated, and whether or not a "Field" feature should be added.
 		BitSet xFeatures = getXFeatureIndices(parsedFeatures);
