@@ -208,14 +208,13 @@
 				<configuration>
 					<encoding>ISO-8859-1</encoding>
 					<doclint>none</doclint>
-					<excludePackageNames>eu.openanalytics.phaedra:eu.openanalytics.phaedra.base.r.*</excludePackageNames>
 				</configuration>
 				<executions>
 					<execution>
 						<id>attach-javadoc</id>
 						<phase>deploy</phase>
 						<goals>
-							<goal>jar</goal>
+							<goal>aggregate-jar</goal>
 						</goals>
 					</execution>
 				</executions>
