@@ -14,20 +14,10 @@ pipeline {
             steps {
                 configFileProvider([configFile(fileId: 'maven-settings-rsb', variable: 'MAVEN_SETTINGS_RSB')]) {
                     container('phaedra-build') {
-                        sh 'mvn -s $MAVEN_SETTINGS_RSB clean deploy'
+                        sh 'mvn -s $MAVEN_SETTINGS_RSB -B clean deploy site-deploy'
                     }
                 }
             }
         }
-        
-        stage('Generate and Deploy site') {
-			steps {
-				configFileProvider([configFile(fileId: 'maven-settings-rsb', variable: 'MAVEN_SETTINGS_RSB')]) {
-					container('phaedra-build') {
-						sh 'mvn site-deploy --batch-mode -s $MAVEN_SETTINGS_RSB'
-					}
-				}
-			}
-		}
     }
 }
