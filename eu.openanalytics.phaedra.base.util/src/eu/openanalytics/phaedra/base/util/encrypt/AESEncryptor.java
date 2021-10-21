@@ -88,21 +88,4 @@ public class AESEncryptor {
 		}
 		return strbuf.toString();
 	}
-	
-	public static void main(String[] args) {
-		try  {
-			String myString = "My^Pàsswoª²rd";
-			System.out.println("Original: " + myString);
-			long startTime = System.currentTimeMillis();
-			byte[] encrypted = encrypt(myString);
-			long duration = (System.currentTimeMillis() - startTime);
-			System.out.println("Encrypted (in " + duration + "ms): " + asHex(encrypted));
-			startTime = System.currentTimeMillis();
-			String decrypted = decrypt(encrypted);
-			duration = (System.currentTimeMillis() - startTime);
-			System.out.println("Decrypted (in " + duration + "ms): " + decrypted);
-		} catch (Throwable t) {
-			t.printStackTrace();
-		}
-	}
 }

@@ -24,7 +24,7 @@ pipeline {
 			steps {
 				configFileProvider([configFile(fileId: 'maven-settings-rsb', variable: 'MAVEN_SETTINGS_RSB')]) {
 					container('phaedra-build') {
-						sh 'mvn -s $MAVEN_SETTINGS_RSB -B site-deploy'
+						sh 'mvn -s $MAVEN_SETTINGS_RSB -B clean package site-deploy'
 					}
 				}
 			}

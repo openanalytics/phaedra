@@ -59,14 +59,14 @@ public enum ConcentrationFormat {
 	public String decorateName(String name) {
 		// First, remove previous decorations.
 		if (name.startsWith("p")) name = name.substring(1);
-		if (name.endsWith(" (µM)")) name = name.substring(0, name.length()-5);
+		if (name.endsWith(" (ÂµM)")) name = name.substring(0, name.length()-5);
 		if (name.endsWith(" (M)")) name = name.substring(0, name.length()-4);
 
 		switch(this) {
 		case Molar:
 			return name + " (M)";
 		case MicroMolar:
-			return name + " (µM)";
+			return name + " (ÂµM)";
 		case LogMolar:
 			//TODO Get rid of these hardcoded names.
 			if (name.equalsIgnoreCase("ic50") || name.equalsIgnoreCase("lac")) return "p" + name;
