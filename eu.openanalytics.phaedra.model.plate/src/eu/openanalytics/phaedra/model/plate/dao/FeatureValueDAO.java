@@ -76,7 +76,6 @@ public class FeatureValueDAO {
 		String queryString = "select fv.well_id, fv.feature_id,"
 				+ " fv.raw_numeric_value, fv.raw_string_value, fv.normalized_value"
 				+ " from phaedra.hca_feature_value fv"
-//				+ " and fv.well_id in (" + getCommaSeparatedIDs(wells) + ")";
 				+ " where fv.well_id = " + well.getId();
 		
 		List<Feature> featureList = well.getPlate().getExperiment().getProtocol().getProtocolClass().getFeatures();
@@ -159,8 +158,10 @@ public class FeatureValueDAO {
 				+ " fv.raw_numeric_value, fv.raw_string_value, fv.normalized_value"
 				+ " from phaedra.hca_feature_value fv, phaedra.hca_plate_well w"
 				+ " where w.plate_id = " + plate.getId()
+				+ " and fv.feature_id in (" + getCommaSeparatedIDs(features) + ")"
 				+ " and fv.well_id = w.well_id"
-				+ " and fv.feature_id in (" + getCommaSeparatedIDs(features) + ")";
+				+ " and fv.well_id >= (select min(well_id) from phaedra.hca_plate_well where plate_id = " + plate.getId() + ")"
+				+ " and fv.well_id <= (select max(well_id) from phaedra.hca_plate_well where plate_id = " + plate.getId() + ")";
 
 		List<FeatureValue> values = null;
 		try (Connection conn = getConnection()) {
@@ -183,7 +184,9 @@ public class FeatureValueDAO {
 				+ " fv.raw_numeric_value, fv.raw_string_value, fv.normalized_value"
 				+ " from phaedra.hca_feature_value fv, phaedra.hca_plate_well w"
 				+ " where w.plate_id = " + plate.getId()
-				+ " and fv.well_id = w.well_id";
+				+ " and fv.well_id = w.well_id"
+				+ " and fv.well_id >= (select min(well_id) from phaedra.hca_plate_well where plate_id = " + plate.getId() + ")"
+				+ " and fv.well_id <= (select max(well_id) from phaedra.hca_plate_well where plate_id = " + plate.getId() + ")";
 
 		List<FeatureValue> values = null;
 		try (Connection conn = getConnection()) {
