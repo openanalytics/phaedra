@@ -3,93 +3,110 @@ package eu.openanalytics.phaedra.datacapture.metrics.internal;
 import java.util.Date;
 
 import org.hyperic.sigar.Sigar;
+import org.hyperic.sigar.SigarException;
 
+import eu.openanalytics.phaedra.base.util.misc.EclipseLog;
+import eu.openanalytics.phaedra.datacapture.metrics.Activator;
 import eu.openanalytics.phaedra.datacapture.metrics.internal.dao.ServerMetricDAO;
 import eu.openanalytics.phaedra.datacapture.metrics.model.ServerMetric;
 
 public class MetricCollector {
 	
-	// Time interval to save data to database [default = 1 minute]
-	private static long timeInterval = 60000 * 5;
-	private static Sigar sigar;
-	private static boolean running = false;
+	private long timeInterval;
+	private Sigar sigar;
+	private ServerMetricDAO serverMetricDAO;
+
+	private volatile boolean running;
+	private volatile Thread currentCollectorThread;
 	
-	private static ServerMetricDAO serverMetricDAO = new ServerMetricDAO();
-	private static Thread collectorThread;
+	private static MetricCollector instance = new MetricCollector();
 	
-	public static void setTimeInterval(long milliseconds) {
-		if(milliseconds <= 1000) {
-			milliseconds = 1000;
-		}
-		timeInterval = milliseconds;
+	private MetricCollector() {
+		// Hidden constructor
+		timeInterval = 5 * 60000;
+		sigar = new Sigar();
+		running = false;
+		serverMetricDAO = new ServerMetricDAO();
 	}
 	
-	public static long getTimeInterval() {
+	public static MetricCollector getInstance() {
+		return instance;
+	}
+	
+	public void startCollecting() {
+		if (!running) {
+			currentCollectorThread = new Thread(new Collector(), "ServerMetricsCollector");
+			currentCollectorThread.setDaemon(true);
+			currentCollectorThread.start();
+			running = true;
+		}
+    }
+	
+	public void stopCollecting() {
+		running = false;
+		if (currentCollectorThread != null) currentCollectorThread.interrupt();
+    }
+	
+	public boolean isCollecting() {
+		return running;
+	}
+	
+	public void setTimeInterval(long milliseconds) {
+		timeInterval = Math.max(milliseconds,  1000);
+	}
+	
+	public long getTimeInterval() {
 		return timeInterval;
 	}
 	
-	private static void setSigar() {
-		if (sigar == null) { 
-			sigar = new Sigar();
-        }
-		ServerMetrics.setSigar(sigar);
-		NetworkMetrics.setSigar(sigar);
+	public ServerMetric collectNow() throws SigarException {
+		ServerMetric metrics = new ServerMetric();
+		metrics.setTimestamp(new Date(System.currentTimeMillis()));
+		
+		ServerMetrics serverMetrics = ServerMetrics.get(sigar);
+		
+		metrics.setCpu(serverMetrics.getCpuUsed());
+		metrics.setDiskUsage(serverMetrics.getDiskSizeUsed());
+		metrics.setDiskTotal(serverMetrics.getDiskSizeTotal());
+		metrics.setRamUsage(serverMetrics.getPhysicalMemUsed());
+		metrics.setRamTotal(serverMetrics.getPhysicalMemTotal());
+		metrics.setTotalHeapSize(serverMetrics.getHeapSizeTotal());
+		metrics.setHeapUsage(serverMetrics.getHeapSizeUsed());
+
+		NetworkMetrics networkMetrics = NetworkMetrics.get(sigar);
+		
+		metrics.setUploadSpeed(networkMetrics.getTotaltx());
+		metrics.setDownloadSpeed(networkMetrics.getTotalrx());
+		metrics.setBandwidth(networkMetrics.getBandwidth());
+		
+		return metrics;
 	}
 	
-	private static void collectorThread() {
-		while(running) {
-			ServerMetric serverMetric = collectServerMetrics();
-			serverMetricDAO.insertValue(serverMetric);
+	private class Collector implements Runnable {
+		@Override
+		public void run() {
+			EclipseLog.info("Starting collection of server metrics.",  Activator.PLUGIN_ID);
+			int errorCount = 0;
 			
-			try {
-				Thread.sleep(timeInterval);
-			} catch (InterruptedException e) {
-				running = false;
-				break;
+			while (running) {
+				try {
+					ServerMetric metrics = collectNow();
+					serverMetricDAO.insertValue(metrics);
+					errorCount = 0;
+				} catch (Exception e) {
+					EclipseLog.error("Failed to obtain server metrics", e, Activator.PLUGIN_ID);
+					errorCount++;
+					
+					if (errorCount >= 5) {
+						EclipseLog.error("Failed to obtain server metrics 5 times in a row, aborting collector thread...", null, Activator.PLUGIN_ID);
+						stopCollecting();
+					}
+				}
+				
+				try {
+					Thread.sleep(timeInterval);
+				} catch (InterruptedException e) {}
 			}
 		}
 	}
-	
-	public static ServerMetric collectServerMetrics() {
-		ServerMetric serverMetric = new ServerMetric();
-		
-		serverMetric.setCpu(ServerMetrics.getCpu());
-		serverMetric.setDiskUsage(ServerMetrics.getDiskUsed());
-		serverMetric.setRamUsage(ServerMetrics.getPhysicalUsed());
-		
-		serverMetric.setTotalHeapSize(ServerMetrics.getTotalHealSize());
-		serverMetric.setHeapUsage(ServerMetrics.getHeapUsage());
-		
-		serverMetric.setUploadSpeed(NetworkMetrics.getUploadSpeed());
-		serverMetric.setDownloadSpeed(NetworkMetrics.getDownloadSpeed());
-		serverMetric.setTimestamp(new Date(System.currentTimeMillis()));
-		
-		
-		return serverMetric;
-	}
-	
-	public static boolean startCollectorThread() {
-		if (!running) {
-			running = true;
-			setSigar();
-			Runnable myRunnable = () -> collectorThread();
-	        collectorThread = new Thread(myRunnable, "serverMetricsCollector");
-	        collectorThread.start();
-		}
-		return running;
-    }
-	
-	public static void stopCollectorThread() {
-		collectorThread.interrupt();
-		try {
-			collectorThread.join();
-		} catch (InterruptedException e) {
-		}
-    }
-	
-	public static boolean checkCollector() {
-		return running;
-	}
-	
-
 }

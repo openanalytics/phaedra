@@ -6,112 +6,66 @@ import org.hyperic.sigar.Mem;
 import org.hyperic.sigar.Sigar;
 import org.hyperic.sigar.SigarException;
 
-import eu.openanalytics.phaedra.base.util.misc.EclipseLog;
-import eu.openanalytics.phaedra.datacapture.metrics.Activator;
-
 public class ServerMetrics {
 
-	private static Sigar sigar;
-	private static long timestamp = 0;
-	private static long diskMemTotal = 0;
-	private static long diskMemUsed = 0;
-	private static long physicalMemTotal = 0;
-	private static long physicalMemUsed = 0;
-	private static double cpuUsed = 0;
+	private long diskSizeTotal = 0;
+	private long diskSizeUsed = 0;
 	
-	private static long totalHeapSize = 0;
-	private static long heapUsage = 0;
+	private long physicalMemTotal = 0;
+	private long physicalMemUsed = 0;
 	
-	private static void checkSigar() {
-		if(sigar == null) sigar = new Sigar();
-	}
+	private double cpuUsed = 0;
 	
-	public static void setSigar(Sigar sigarInstance) {
-		if(sigar == null) sigar = sigarInstance;
-		checkSigar();
-	}
+	private long heapSizeTotal = 0;
+	private long heapSizeUsed = 0;
 	
-	private static void checkLastUpdate() {
-    	if(timestamp < (System.currentTimeMillis() - 1000)) {
-    		boolean collected = collectMetrics();
-    		if(!collected) {
-    			sigar = new Sigar();
-    			collectMetrics();
-    		}
-        	timestamp = System.currentTimeMillis();
-    	}
-    }
+	public static ServerMetrics get(Sigar sigar) throws SigarException {
+		ServerMetrics metrics = new ServerMetrics();
 	
-	private static boolean collectMetrics() {
-		checkSigar();
-		try {
-			diskMetrics();
-			physicalMemMetrics();
-			cpuMetrics();
-			heapMemMetrics();
-			return true;
-		} catch (SigarException e) {
-        	EclipseLog.error("Server Metrics sigar exception: "+e.getMessage(), e, Activator.getDefault());
-        	return false;
-		}
-	}
-	
-	private static void diskMetrics() throws SigarException {
 		FileSystemUsage fileSystemUsage = sigar.getFileSystemUsage(System.getProperty("java.io.tmpdir"));
-		diskMemTotal = fileSystemUsage.getTotal();
-		diskMemUsed =  fileSystemUsage.getUsed();
-	}
-	
-	private static void physicalMemMetrics() throws SigarException {
+		metrics.diskSizeTotal = fileSystemUsage.getTotal();
+		metrics.diskSizeUsed =  fileSystemUsage.getUsed();
+		
 		Mem	physicalMemory = sigar.getMem();
-		physicalMemTotal = physicalMemory.getRam() * 1024 * 1024;
-		physicalMemUsed = physicalMemory.getActualUsed();
-	}
-	
-	private static void heapMemMetrics() {
-		Runtime runtime = Runtime.getRuntime();
-		totalHeapSize = runtime.totalMemory(); 
-		heapUsage = totalHeapSize - runtime.freeMemory();
-	}
-	
-	private static void cpuMetrics() throws SigarException {
+		metrics.physicalMemTotal = physicalMemory.getRam() * 1024 * 1024;
+		metrics.physicalMemUsed = physicalMemory.getActualUsed();
+
 		CpuPerc	cpu = sigar.getCpuPerc();
-		cpuUsed = cpu.getCombined() * 100;
+		metrics.cpuUsed = cpu.getCombined() * 100;
+		
+		Runtime runtime = Runtime.getRuntime();
+		metrics.heapSizeTotal = runtime.totalMemory(); 
+		metrics.heapSizeUsed = metrics.heapSizeTotal - runtime.freeMemory();
+		
+		return metrics;
 	}
-	
-	public static long getDiskTotal() {
-		if(diskMemTotal <= 0) checkLastUpdate();
-		return diskMemTotal <= 0? 1 : diskMemTotal;
+
+	public long getDiskSizeTotal() {
+		return diskSizeTotal;
 	}
-	
-	public static long getDiskUsed() {
-		checkLastUpdate();
-		return diskMemUsed;
+
+	public long getDiskSizeUsed() {
+		return diskSizeUsed;
 	}
-	
-	public static long getPhysicalTotal() {
-		if(physicalMemTotal <= 0) checkLastUpdate();
-		return physicalMemTotal <= 0? 1 : physicalMemTotal;
+
+	public long getPhysicalMemTotal() {
+		return physicalMemTotal;
 	}
-	
-	public static long getPhysicalUsed() {
-		checkLastUpdate();
+
+	public long getPhysicalMemUsed() {
 		return physicalMemUsed;
 	}
-	
-	public static double getCpu() {
-		checkLastUpdate();
+
+	public double getCpuUsed() {
 		return cpuUsed;
 	}
-	
-	public static long getTotalHealSize() {
-		checkLastUpdate();
-		return totalHeapSize;
+
+	public long getHeapSizeTotal() {
+		return heapSizeTotal;
 	}
-	
-	public static long getHeapUsage() {
-		checkLastUpdate();
-		return heapUsage;
+
+	public long getHeapSizeUsed() {
+		return heapSizeUsed;
 	}
 
 }

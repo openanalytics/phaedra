@@ -12,18 +12,20 @@ import java.util.Map;
 import java.util.function.ToLongFunction;
 import java.util.stream.Collectors;
 
+import org.hyperic.sigar.SigarException;
+
+import eu.openanalytics.phaedra.base.util.misc.EclipseLog;
 import eu.openanalytics.phaedra.datacapture.metrics.internal.MetricCollector;
-import eu.openanalytics.phaedra.datacapture.metrics.internal.NetworkMetrics;
-import eu.openanalytics.phaedra.datacapture.metrics.internal.ServerMetrics;
 import eu.openanalytics.phaedra.datacapture.metrics.internal.dao.ServerMetricDAO;
 import eu.openanalytics.phaedra.datacapture.metrics.model.ServerMetric;
 
 public class MetricsService {
 
-	private static MetricsService instance;
 	private ServerMetricDAO serverMetricDAO;
+	private static MetricsService instance;
 	
 	private MetricsService() {
+		// Hidden constructor
 		serverMetricDAO = new ServerMetricDAO();
 	}
 
@@ -32,13 +34,41 @@ public class MetricsService {
 		return instance;
 	}
 	
+	public boolean startMetricCollector() {
+		MetricCollector.getInstance().startCollecting();
+		return MetricCollector.getInstance().isCollecting();
+	}
+	
+	public void stopMetricCollector() {
+		MetricCollector.getInstance().stopCollecting();
+	}
+	
+	public boolean checkMetricCollector() {
+		return MetricCollector.getInstance().isCollecting();
+	}
+	
+	public void setCollectorInterval(long milliseconds) {
+		MetricCollector.getInstance().setTimeInterval(milliseconds);
+		MetricCollector.getInstance().startCollecting();
+	}
+	
+	public long getCollectorInterval() {
+		return MetricCollector.getInstance().getTimeInterval();
+	}
+	
+	public ServerMetric getMetrics() {
+		try {
+			return MetricCollector.getInstance().collectNow();
+		} catch (SigarException e) {
+			EclipseLog.error("Failed to obtain server metrics", e, Activator.PLUGIN_ID);
+			return null;
+		}
+	}
+	
 	public List<ServerMetric> getMetrics(Date from, Date to, MetricInterval interval, MetricMethod method) {
-		if(interval == null) interval = MetricInterval.Day;
-		if(from == null) from = new Date(0);
-		if(to == null) to = new Date();
-		
-		// TODO remove when this starts with server
-		startMetricCollector();
+		if (interval == null) interval = MetricInterval.Day;
+		if (from == null) from = new Date(0);
+		if (to == null) to = new Date();
 		
 		Map<MetricInterval, String> timeFormats = new HashMap<MetricInterval,String>();
 		timeFormats.put(MetricInterval.Minute, "m/k d/M/yyyy");
@@ -89,42 +119,5 @@ public class MetricsService {
 		default:
 			return 0;
 		}
-	}
-	
-	public boolean startMetricCollector() {
-		return MetricCollector.startCollectorThread();
-	}
-	
-	public void stopMetricCollector() {
-		MetricCollector.stopCollectorThread();
-	}
-	
-	public boolean checkMetricCollector() {
-		return MetricCollector.checkCollector();
-	}
-	
-	public void setCollectorInterval(long milliseconds) {
-		MetricCollector.setTimeInterval(milliseconds);
-		MetricCollector.startCollectorThread();
-	}
-	
-	public long getCollectorInterval() {
-		return MetricCollector.getTimeInterval();
-	}
-	
-	public ServerMetric getMetrics() {
-		return MetricCollector.collectServerMetrics();
-	}
-	
-	public long getTotalPhysicalMemory() {
-		return ServerMetrics.getPhysicalTotal();
-	}
-	
-	public long getTotalDiskSpace() {
-		return ServerMetrics.getDiskTotal();
-	}
-	
-	public long getBandwith() {
-		return NetworkMetrics.getBandwidth();
 	}
 }

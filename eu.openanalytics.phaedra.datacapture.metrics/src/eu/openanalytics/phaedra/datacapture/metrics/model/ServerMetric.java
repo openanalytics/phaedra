@@ -8,7 +8,11 @@ public class ServerMetric {
 	private Date timestamp;
 	
 	private long diskUsage;
-	private long ramUsage; 
+	private long diskTotal;
+	
+	private long ramUsage;
+	private long ramTotal;
+	
 	private double cpu;
 	
 	private long totalHeapSize;
@@ -17,6 +21,8 @@ public class ServerMetric {
 	private long downloadSpeed;
 	private long uploadSpeed;
 
+	private long bandwidth;
+	
 	public ServerMetric() {
 	}
 
@@ -44,12 +50,28 @@ public class ServerMetric {
 		this.diskUsage = diskUsage;
 	}
 	
+	public long getDiskTotal() {
+		return diskTotal;
+	}
+	
+	public void setDiskTotal(long diskTotal) {
+		this.diskTotal = diskTotal;
+	}
+	
 	public long getRamUsage() {
 		return ramUsage;
 	}
 	
 	public void setRamUsage(long ramUsage) {
 		this.ramUsage = ramUsage;
+	}
+	
+	public long getRamTotal() {
+		return ramTotal;
+	}
+	
+	public void setRamTotal(long ramTotal) {
+		this.ramTotal = ramTotal;
 	}
 	
 	public double getCpu() {
@@ -90,5 +112,13 @@ public class ServerMetric {
 	
 	public void setUploadSpeed(long uploadSpeed) {
 		this.uploadSpeed = uploadSpeed;
+	}
+	
+	public long getBandwidth() {
+		return bandwidth;
+	}
+	
+	public void setBandwidth(long bandwidth) {
+		this.bandwidth = bandwidth;
 	}
 }
