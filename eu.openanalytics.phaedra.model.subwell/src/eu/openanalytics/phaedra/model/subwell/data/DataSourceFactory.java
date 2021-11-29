@@ -1,15 +1,16 @@
 package eu.openanalytics.phaedra.model.subwell.data;
 
-import eu.openanalytics.phaedra.base.environment.IEnvironment;
-
 public class DataSourceFactory {
 
-	public static ISubWellDataSource loadDataSource(IEnvironment env) {
-		String db = env.getConfig().getValue(env.getName(), "db", "subwelldata");
-		if (Boolean.valueOf(db)) {
+	public static ISubWellDataSource loadDataSource(String dsType) {
+		if ("db".equalsIgnoreCase(dsType)) {
 			return new DBDataSource();
-		} else {
+		} else if ("hdf5".equalsIgnoreCase(dsType)) {
 			return new HDF5Datasource();
+		} else if ("s3".equalsIgnoreCase(dsType)) {
+			return new S3DataSource();
+		} else {
+			throw new RuntimeException("Unknown datasource type: " + dsType);
 		}
 	}
 }

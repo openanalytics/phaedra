@@ -1,19 +1,21 @@
 package eu.openanalytics.phaedra.model.subwell;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.eclipse.core.runtime.IProgressMonitor;
 
 import eu.openanalytics.phaedra.base.cache.CacheService;
+import eu.openanalytics.phaedra.base.environment.IEnvironment;
 import eu.openanalytics.phaedra.base.environment.Screening;
 import eu.openanalytics.phaedra.base.util.CollectionUtils;
 import eu.openanalytics.phaedra.base.util.misc.EclipseLog;
+import eu.openanalytics.phaedra.model.plate.PlateService;
 import eu.openanalytics.phaedra.model.plate.util.PlateUtils;
 import eu.openanalytics.phaedra.model.plate.vo.Plate;
 import eu.openanalytics.phaedra.model.plate.vo.Well;
@@ -22,7 +24,6 @@ import eu.openanalytics.phaedra.model.protocol.vo.ProtocolClass;
 import eu.openanalytics.phaedra.model.protocol.vo.SubWellFeature;
 import eu.openanalytics.phaedra.model.subwell.cache.SubWellDataCache;
 import eu.openanalytics.phaedra.model.subwell.data.DataSourceFactory;
-import eu.openanalytics.phaedra.model.subwell.data.HDF5Datasource;
 import eu.openanalytics.phaedra.model.subwell.data.ISubWellDataSource;
 
 /**
@@ -42,23 +43,46 @@ public class SubWellService  {
 
 	private static SubWellService instance = new SubWellService();
 
-	private ISubWellDataSource dataSource;
+	private String primaryDataSourceType;
+	private Map<String, ISubWellDataSource> dataSources;
+	
 	private SubWellDataCache cache;
 
 	private SubWellService() {
 		// Hidden constructor.
-		dataSource = DataSourceFactory.loadDataSource(Screening.getEnvironment());
+		
+		primaryDataSourceType = "hdf5";
+		IEnvironment env = Screening.getEnvironment();
+		if (Boolean.valueOf(env.getConfig().getValue(env.getName(), "db", "subwelldata"))) primaryDataSourceType = "db";
+		
+		dataSources = new HashMap<>();
+		ISubWellDataSource primaryDataSource = DataSourceFactory.loadDataSource(primaryDataSourceType);
+		dataSources.put(primaryDataSourceType, primaryDataSource);
+		
 		cache = new SubWellDataCache();
-		EclipseLog.info("Using " + dataSource.getClass().getName(), Activator.getContext().getBundle());
+		EclipseLog.info("Using " + primaryDataSource.getClass().getName(), Activator.getContext().getBundle());
 	}
 
 	public static SubWellService getInstance() {
 		return instance;
 	}
 
+	private ISubWellDataSource getDataSource(Plate plate) {
+		String dsType = PlateService.getInstance().getPlateProperty(plate, "SubWellDataSource");
+		if (dsType == null || dsType.trim().isEmpty()) dsType = primaryDataSourceType;
+		
+		ISubWellDataSource ds = dataSources.get(dsType);
+		if (ds == null) {
+			ds = DataSourceFactory.loadDataSource(dsType);
+			dataSources.put(dsType, ds);
+		}
+		
+		return ds;
+	}
+	
 	// Note: used by DC to determine which file store type to use
 	public boolean isHDF5DataSource() {
-		return dataSource instanceof HDF5Datasource;
+		return "hdf5".equalsIgnoreCase(primaryDataSourceType);
 	}
 
 	/**
@@ -123,7 +147,7 @@ public class SubWellService  {
 			if (cache.isNumeric(well, feature)) return cache.getNumericData(well, feature);
 			else return null;
 		}
-		float[] data = dataSource.getNumericData(well, feature);
+		float[] data = getDataSource(well.getPlate()).getNumericData(well, feature);
 		cache.putData(well, feature, data);
 		return data;
 	}
@@ -161,7 +185,7 @@ public class SubWellService  {
 			if (!cache.isNumeric(well, feature)) return cache.getStringData(well, feature);
 			else return null;
 		}
-		String[] data = dataSource.getStringData(well, feature);
+		String[] data = getDataSource(well.getPlate()).getStringData(well, feature);
 		cache.putData(well, feature, data);
 		return data;
 	}
@@ -181,7 +205,7 @@ public class SubWellService  {
 				if (dataSize > 0) return dataSize;
 			}
 		}
-		return dataSource.getNrCells(well);
+		return getDataSource(well.getPlate()).getNrCells(well);
 	}
 
 	/**
@@ -194,18 +218,18 @@ public class SubWellService  {
 	 * @param monitor A progress monitor that will be updated during the load (optional)
 	 */
 	public void preloadData(List<Well> wells, List<SubWellFeature> features, IProgressMonitor monitor) {
-//		long start = System.currentTimeMillis();
-		
 		Set<Well> wellsToLoad = new HashSet<>();
 		for (Well well: wells) {
 			for (SubWellFeature feature: features) {
 				if (!cache.isCached(well, feature)) wellsToLoad.add(well);
 			}
 		}
-		if (!wellsToLoad.isEmpty()) dataSource.preloadData(new ArrayList<>(wellsToLoad), features, cache, monitor);
-
-//		long duration = System.currentTimeMillis() - start;
-//		EclipseLog.info(String.format("Data preload (%d wells, %d features): %d ms", wellsToLoad.size(), features.size(), duration), Activator.getContext().getBundle());
+		if (wellsToLoad.isEmpty()) return;
+		
+		Map<Plate, List<Well>> groupedWells = wellsToLoad.stream().collect(Collectors.groupingBy(Well::getPlate));
+		for (Plate plate: groupedWells.keySet()) {
+			getDataSource(plate).preloadData(groupedWells.get(plate), features, cache, monitor);
+		}
 	}
 
 	/**
@@ -216,7 +240,7 @@ public class SubWellService  {
 	 * @param to The target plate
 	 */
 	public void cloneData(Plate from, Plate to) {
-		dataSource.cloneData(from, to);
+		getDataSource(from).cloneData(from, to);
 	}
 	
 	/**
@@ -241,7 +265,25 @@ public class SubWellService  {
 	 * @throws IOException If the update transaction fails for any reason.
 	 */
 	public void updateData(Map<SubWellFeature, Map<Well, Object>> data) throws IOException {
-		dataSource.updateData(data);
+		if (data == null) return;
+		
+		// Find out how many different plates are in the dataset
+		List<Plate> plates = data.values().stream().flatMap(m -> m.keySet().stream()).map(Well::getPlate).distinct().collect(Collectors.toList());
+		
+		for (Plate plate: plates) {
+			Map<SubWellFeature, Map<Well, Object>> dataPerPlate = new HashMap<SubWellFeature, Map<Well,Object>>();
+			
+			for (SubWellFeature f: data.keySet()) {
+				// Copy data, but only for the current plate
+				Map<Well,Object> src = data.get(f);
+				Map<Well,Object> dest = new HashMap<Well, Object>();
+				
+				src.keySet().stream().filter(w -> w.getPlate().equals(plate)).forEach(w -> dest.put(w, src.get(w)));
+				dataPerPlate.put(f, dest);
+			}
+			
+			getDataSource(plate).updateData(dataPerPlate);
+		}
 		
 		for (SubWellFeature f: data.keySet()) {
 			for (Well w: data.get(f).keySet()) {
