@@ -60,10 +60,13 @@ public class S3DataSource implements ISubWellDataSource {
 		for (SubWellFeature feature: data.keySet()) {
 			Map<Well, Object> dataForFeature = data.get(feature);
 			for (Well well: dataForFeature.keySet()) {
+				Object dataToSave = dataForFeature.get(well);
+				if (dataToSave == null) continue;
+				
 				long measId = well.getPlate().getId();
 				String key = makeKey(well, feature);
 				try {
-					dao.putMeasObject(measId, key, data);
+					dao.putMeasObject(measId, key, dataToSave);
 				} catch (IOException e) {
 					throw new RuntimeException(
 							String.format("Failed to store subwell data for measurement %d, key %s", measId, key), e);

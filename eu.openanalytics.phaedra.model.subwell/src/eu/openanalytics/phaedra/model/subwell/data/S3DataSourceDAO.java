@@ -43,6 +43,7 @@ public class S3DataSourceDAO {
 	private int uploadRetryDelayMs;
 	
 	private String bucketName;
+	private String keyPrefix;
 	
 	private boolean enableSSE;
 	
@@ -53,6 +54,11 @@ public class S3DataSourceDAO {
 		s3Client = ReflectionUtils.getFieldObject(fsInterface, "s3", AmazonS3.class);
 		bucketName = ReflectionUtils.getFieldObject(fsInterface, "bucketName", String.class);
 		enableSSE = true;
+		
+		keyPrefix = Screening.getEnvironment().getConfig().getValue("subwelldata.s3.prefix");
+		if (keyPrefix == null) keyPrefix = "";
+		keyPrefix = keyPrefix.trim();
+		if (!keyPrefix.isEmpty() && !keyPrefix.endsWith("/")) keyPrefix += "/";
 		
 		uploadMaxTries = 5;
 		uploadRetryDelayMs = 1000;
@@ -171,7 +177,9 @@ public class S3DataSourceDAO {
 	
 	private String makeS3Key(long measId, String objectKey) {
 		if (objectKey == null) throw new IllegalArgumentException("Null object key specified");
+		
 		StringBuilder sb = new StringBuilder();
+		sb.append(keyPrefix);
 		sb.append(reverse(measId));
 		sb.append("/");
 		sb.append(objectKey);
@@ -179,7 +187,8 @@ public class S3DataSourceDAO {
 	}
 	
 	private String unmakeS3Key(String s3Key) {
-		return s3Key.substring(s3Key.indexOf('/') + 1);
+		String substring = s3Key.substring(keyPrefix.length());
+		return substring.substring(substring.indexOf('/') + 1);
 	}
 	
 	private String reverse(long measId) {
