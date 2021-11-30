@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 import com.amazonaws.AmazonClientException;
+import com.amazonaws.ClientConfiguration;
 import com.amazonaws.auth.AWSStaticCredentialsProvider;
 import com.amazonaws.auth.BasicAWSCredentials;
 import com.amazonaws.client.builder.AwsClientBuilder.EndpointConfiguration;
@@ -52,6 +53,8 @@ public class S3Interface extends BaseFileServer {
 		
 		enableSSE = Boolean.valueOf(cfg.get("enable.sse"));
 		
+		int maxRetries = Integer.parseInt(cfg.get("http.max.retries", "3"));
+		
 		BasicAWSCredentials credentials = new BasicAWSCredentials(userName, pw);
 		EndpointConfiguration endpointConfiguration = new EndpointConfiguration(fsPath, null);
 
@@ -59,6 +62,7 @@ public class S3Interface extends BaseFileServer {
 				.withEndpointConfiguration(endpointConfiguration)
 				.enablePathStyleAccess()
 				.withCredentials(new AWSStaticCredentialsProvider(credentials))
+				.withClientConfiguration(new ClientConfiguration().withMaxErrorRetry(maxRetries))
 				.build();
 
 		transferMgr = TransferManagerBuilder.standard()
