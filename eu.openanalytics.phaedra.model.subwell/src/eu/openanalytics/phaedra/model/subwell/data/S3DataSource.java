@@ -1,9 +1,12 @@
 package eu.openanalytics.phaedra.model.subwell.data;
 
 import java.io.IOException;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
+import org.apache.commons.lang3.tuple.Pair;
 import org.eclipse.core.runtime.IProgressMonitor;
 
 import eu.openanalytics.phaedra.model.plate.util.PlateUtils;
@@ -92,12 +95,16 @@ public class S3DataSource implements ISubWellDataSource {
 
 	@Override
 	public void preloadData(List<Well> wells, List<SubWellFeature> features, SubWellDataCache cache, IProgressMonitor monitor) {
+		Set<Pair<Well, SubWellFeature>> pairs = new HashSet<>();
 		for (Well well: wells) {
 			for (SubWellFeature feature: features) {
-				float[] data = getNumericData(well, feature);
-				cache.putData(well, feature, data);
+				pairs.add(Pair.of(well, feature));
 			}
 		}
+		pairs.parallelStream().forEach(pair -> {
+			float[] data = getNumericData(pair.getKey(), pair.getValue());
+			cache.putData(pair.getKey(), pair.getValue(), data);
+		});
 	}
 
 	@Override
