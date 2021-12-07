@@ -68,19 +68,13 @@ public class PartSettingsDialog extends TitleAreaDialog {
 		isGlobal.setSelection(partSettings.isGlobal());
 		isGlobal.setToolTipText(lbl.getToolTipText());
 
-		boolean isAdmin = SecurityService.getInstance().isGlobalAdmin();
-
 		lbl = new Label(container, SWT.NONE);
 		lbl.setText("Template: ");
 		lbl.setToolTipText("When checked, these settings will be available as a template to all Phaedra users.");
-		lbl.setEnabled(isAdmin);
-		lbl.setVisible(isAdmin);
 
 		isTemplate = new Button(container, SWT.CHECK);
 		isTemplate.setSelection(partSettings.isTemplate());
 		isTemplate.setToolTipText(lbl.getToolTipText());
-		isTemplate.setEnabled(isAdmin);
-		isTemplate.setVisible(isAdmin);
 
 		return area;
 	}
