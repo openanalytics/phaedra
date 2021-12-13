@@ -16,6 +16,7 @@ create table hca_feature (
 	is_annotation 					number default 0,
 	is_classification_restricted	number default 0,
 	calc_formula					varchar2(2000),
+	calc_formula_id					number,
 	curve_normalization				varchar2(25) default 'NONE',
 	normalization_language			varchar2(30),
 	normalization_formula			varchar2(2000),
