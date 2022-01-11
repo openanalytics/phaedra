@@ -2,13 +2,10 @@ package eu.openanalytics.phaedra.model.subwell.data;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
-import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
-import java.io.OutputStream;
 import java.nio.ByteBuffer;
 import java.nio.channels.SeekableByteChannel;
 import java.util.ArrayList;
@@ -18,19 +15,8 @@ import java.util.List;
 import java.util.Map;
 
 import com.amazonaws.services.s3.AmazonS3;
-import com.amazonaws.services.s3.model.AmazonS3Exception;
-import com.amazonaws.services.s3.model.DeleteObjectsRequest;
-import com.amazonaws.services.s3.model.GetObjectRequest;
-import com.amazonaws.services.s3.model.ListObjectsV2Request;
-import com.amazonaws.services.s3.model.ListObjectsV2Result;
-import com.amazonaws.services.s3.model.ObjectMetadata;
-import com.amazonaws.services.s3.model.PutObjectRequest;
-import com.amazonaws.services.s3.model.S3Object;
-import com.amazonaws.services.s3.model.S3ObjectInputStream;
-import com.amazonaws.services.s3.model.S3ObjectSummary;
 import com.amazonaws.services.s3.transfer.TransferManager;
 import com.amazonaws.services.s3.transfer.TransferManagerBuilder;
-import com.amazonaws.services.s3.transfer.Upload;
 
 import eu.openanalytics.phaedra.base.environment.Screening;
 import eu.openanalytics.phaedra.base.fs.FSInterface;
@@ -87,6 +73,8 @@ public class S3DataSourceDAO {
 		SecureFileServer fs = Screening.getEnvironment().getFileServer();
 		
 		try (SeekableByteChannel channel = fs.getChannel(path, "r")) {
+			if (channel == null) return null;
+			
 			S3ObjectZipIndex zipIndex = S3ObjectZipIndex.of(channel);
 			long offset = zipIndex.getOffset(wellNr);
 			long size = zipIndex.getSize(wellNr);
@@ -108,6 +96,8 @@ public class S3DataSourceDAO {
 		Map<Integer, float[]> data = new HashMap<>();
 
 		try (SeekableByteChannel channel = fs.getChannel(path, "r")) {
+			if (channel == null) return data;
+			
 			S3ObjectZipIndex zipIndex = S3ObjectZipIndex.of(channel);
 			
 			ByteBuffer buffer = ByteBuffer.allocate((int) channel.size());
@@ -122,6 +112,7 @@ public class S3DataSourceDAO {
 					float[] dataForWell = (float[]) deserializeObjectFromStream(new ByteArrayInputStream(objectBytes, (int) offset, (int) size));
 					data.put(wellNr, dataForWell);
 				}
+				wellNr++;
 				offset = zipIndex.getOffset(wellNr);
 			}
 		}

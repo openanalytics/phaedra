@@ -56,6 +56,33 @@ public class S3DataSource implements ISubWellDataSource {
 	}
 
 	@Override
+	public void preloadData(List<Well> wells, List<SubWellFeature> features, SubWellDataCache cache, IProgressMonitor monitor) {
+		List<Plate> plates = new ArrayList<Well>(wells).stream().map(Well::getPlate).distinct().collect(Collectors.toList());
+		for (Plate plate: plates) {
+			long measId = plate.getId();
+			features.parallelStream().forEach(f -> {
+				String column = f.getName();
+				try {
+					boolean fullyCached = wells.stream().allMatch(well -> cache.isCached(well, f));
+					if (fullyCached) return;
+					
+					Map<Integer, float[]> data = dao.readMultiWellArray(measId, column);
+					
+					for (Well well: plate.getWells()) {
+						int wellNr = PlateUtils.getWellNr(well);
+						float[] dataForWell = data.get(wellNr);
+						cache.putData(well, f, dataForWell);
+					}
+				} catch (IOException e) {
+					throw new RuntimeException(
+							String.format("Failed to retrieve subwell data for measurement %d, column %s", measId, column), e);
+				}
+			});	
+		}
+	}
+
+
+	@Override
 	public void updateData(Map<SubWellFeature, Map<Well, Object>> data) {
 		throw new UnsupportedOperationException("updateData is not implemented for S3");
 //		for (SubWellFeature feature: data.keySet()) {
@@ -90,34 +117,7 @@ public class S3DataSource implements ISubWellDataSource {
 //					String.format("Failed to clone subwell data from measurement %d", from.getId()), e);
 //		}
 	}
-
-	@Override
-	public void preloadData(List<Well> wells, List<SubWellFeature> features, SubWellDataCache cache, IProgressMonitor monitor) {
-		List<Plate> plates = new ArrayList<Well>(wells).stream().map(Well::getPlate).distinct().collect(Collectors.toList());
-		for (Plate plate: plates) {
-			long measId = plate.getId();
-			features.parallelStream().forEach(f -> {
-				String column = f.getName();
-				try {
-					dao.readMultiWellArray(measId, column);
-				} catch (IOException e) {
-					throw new RuntimeException(
-							String.format("Failed to retrieve subwell data for measurement %d, column %s", measId, column), e);
-				}
-			});	
-		}
-//		Set<Pair<Well, SubWellFeature>> pairs = new HashSet<>();
-//		for (Well well: wells) {
-//			for (SubWellFeature feature: features) {
-//				pairs.add(Pair.of(well, feature));
-//			}
-//		}
-//		pairs.parallelStream().forEach(pair -> {
-//			float[] data = getNumericData(pair.getKey(), pair.getValue());
-//			cache.putData(pair.getKey(), pair.getValue(), data);
-//		});
-	}
-
+	
 	@Override
 	public void close() {
 		dao.close();
