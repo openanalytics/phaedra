@@ -16,6 +16,7 @@ import com.amazonaws.auth.BasicAWSCredentials;
 import com.amazonaws.client.builder.AwsClientBuilder.EndpointConfiguration;
 import com.amazonaws.services.s3.AmazonS3;
 import com.amazonaws.services.s3.AmazonS3ClientBuilder;
+import com.amazonaws.services.s3.model.AmazonS3Exception;
 import com.amazonaws.services.s3.model.ListObjectsV2Request;
 import com.amazonaws.services.s3.model.ListObjectsV2Result;
 import com.amazonaws.services.s3.model.ObjectMetadata;
@@ -169,8 +170,12 @@ public class S3Interface extends BaseFileServer {
 
 	@Override
 	public InputStream getInputStream(String path) throws IOException {
-		S3Object o = s3.getObject(bucketName, getKey(path));
-		return o.getObjectContent();
+		try {
+			S3Object o = s3.getObject(bucketName, getKey(path));
+			return o.getObjectContent();
+		} catch (AmazonS3Exception e) {
+			throw new IOException(e);
+		}
 	}
 
 	@Override
