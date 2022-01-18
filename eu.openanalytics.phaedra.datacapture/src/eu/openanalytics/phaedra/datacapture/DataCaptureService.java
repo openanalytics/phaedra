@@ -6,6 +6,7 @@ import java.net.UnknownHostException;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Date;
@@ -380,6 +381,12 @@ public class DataCaptureService extends BaseJPAService {
 	public List<SavedLogEvent> getSavedEvents(String taskId) {
 		String jpql = "SELECT e FROM SavedLogEvent e WHERE e.taskId = ?1 ORDER BY e.date";
 		List<SavedLogEvent> items = getList(jpql, SavedLogEvent.class, taskId);
+		return items;
+	}
+	
+	public List<SavedLogEvent> getFailedSavedEvents(String sourcePath) {
+		String jpql = "SELECT e FROM SavedLogEvent e WHERE e.sourcePath = ?1 and e.status = -1 ORDER BY e.date";
+		List<SavedLogEvent> items = getList(jpql, SavedLogEvent.class, sourcePath);
 		return items;
 	}
 	

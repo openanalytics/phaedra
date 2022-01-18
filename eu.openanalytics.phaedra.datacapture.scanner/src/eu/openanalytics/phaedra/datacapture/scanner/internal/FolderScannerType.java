@@ -20,6 +20,7 @@ import eu.openanalytics.phaedra.base.util.xml.XmlUtils;
 import eu.openanalytics.phaedra.datacapture.DataCaptureService;
 import eu.openanalytics.phaedra.datacapture.DataCaptureTask;
 import eu.openanalytics.phaedra.datacapture.DataCaptureTask.DataCaptureParameter;
+import eu.openanalytics.phaedra.datacapture.model.SavedLogEvent;
 import eu.openanalytics.phaedra.datacapture.scanner.Activator;
 import eu.openanalytics.phaedra.datacapture.scanner.BaseScannerType;
 import eu.openanalytics.phaedra.datacapture.scanner.ScanException;
@@ -134,16 +135,22 @@ public class FolderScannerType extends BaseScannerType {
 			
 			for (Path p: platesToSubmit) {
 				// Create a data capture task.
-				DataCaptureTask task = DataCaptureService.getInstance().createTask(p.toFile().getAbsolutePath(), cfg.protocolId);
-				if (cfg.captureConfig != null) task.setConfigId(cfg.captureConfig);
-				
-				task.getParameters().put(DataCaptureParameter.TargetExperimentName.name(), p.getParent().getFileName().toString());
-				task.getParameters().put(DataCaptureParameter.CreateMissingWellFeatures.name(), cfg.createMissingWellFeatures);
-				task.getParameters().put(DataCaptureParameter.CreateMissingSubWellFeatures.name(), cfg.createMissingSubWellFeatures);
-				
-				// Submit to the data capture service, and log an event.
-				EclipseLog.info(String.format("Submitting data capture job (1 reading): %s", task.getSource()), Activator.getDefault());
-				DataCaptureService.getInstance().queueTask(task, "Folder Scanner");
+				String sourcePath = p.toFile().getAbsolutePath();
+				if (!isMaximumFailedAttemptsExceeded(cfg, sourcePath)) {
+					DataCaptureTask task = DataCaptureService.getInstance().createTask(p.toFile().getAbsolutePath(), cfg.protocolId);
+					if (cfg.captureConfig != null) task.setConfigId(cfg.captureConfig);
+					
+					task.getParameters().put(DataCaptureParameter.TargetExperimentName.name(), p.getParent().getFileName().toString());
+					task.getParameters().put(DataCaptureParameter.CreateMissingWellFeatures.name(), cfg.createMissingWellFeatures);
+					task.getParameters().put(DataCaptureParameter.CreateMissingSubWellFeatures.name(), cfg.createMissingSubWellFeatures);
+					
+					// Submit to the data capture service, and log an event.
+					EclipseLog.info(String.format("Submitting data capture job (1 reading): %s", task.getSource()), Activator.getDefault());
+					DataCaptureService.getInstance().queueTask(task, "Folder Scanner"); 
+				} else {
+					// The maximum failed data capture attemts have been reached 
+					EclipseLog.info(String.format("No data capture job subitted for %s): Maximum feaild attemts exceeded!", sourcePath), Activator.getDefault());
+				}
 			}
 		} catch (Exception e) {
 			throw new ScanException("Failed to scan directory", e);
@@ -172,11 +179,25 @@ public class FolderScannerType extends BaseScannerType {
 		cfg.createMissingSubWellFeatures = Boolean.valueOf(getConfigValue(doc, "/config/createMissingSubWellFeatures", "false"));
 		cfg.captureConfig = getConfigValue(doc, "/config/captureConfig", null);
 		cfg.protocolId = Long.valueOf(getConfigValue(doc, "/config/protocolId", "0"));
+		cfg.maximumFailedAttempts = Integer.valueOf(Integer.valueOf(getConfigValue(doc, "/config/maximumFailedAttempts", "-1")));
 		return cfg;
 	}
 	
 	private String getConfigValue(Document doc, String xpath, String defaultValue) {
 		return Optional.ofNullable(XmlUtils.findString(xpath, doc)).filter(s -> (s != null && !s.isEmpty())).orElse(defaultValue);
+	}
+	
+	private boolean isMaximumFailedAttemptsExceeded(FolderScannerConfig cfg, String sourcePath) {
+		// If maximumFailedAttempts property is set to -1 (default value) or 0, the method return false
+		if (cfg.maximumFailedAttempts <= 0) return false;
+		
+		// If maximumFailedAttempts property is set to > 0, the previous failed attempts for given sourcePath are returned.
+		// Is no logs exists for failed attempts, the method returns false
+		List<SavedLogEvent> result = DataCaptureService.getInstance().getFailedSavedEvents(sourcePath);
+		if (result == null || result.isEmpty()) return false;
+		
+		// If the number of failed data capture attempts exceed the maximumFailedAttempts property value, the method returns true and no new DataCaptureTask is created.
+		return result.size() >= cfg.maximumFailedAttempts;
 	}
 	
 	private static class FolderScannerConfig {
@@ -186,6 +207,7 @@ public class FolderScannerType extends BaseScannerType {
 		public int scanDepth;
 		public String plateInProgressFlag;
 		public boolean forceDuplicateCapture;
+		public int maximumFailedAttempts;
 		public boolean createMissingWellFeatures;
 		public boolean createMissingSubWellFeatures;
 		public String captureConfig;
