@@ -11,3 +11,8 @@ spec:
      securityContext:
       privileged: true  
      tty: true
+     resources:
+       requests:
+         memory: "1Gi"
+       limits:
+         memory: "1Gi"
