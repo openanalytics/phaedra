@@ -55,6 +55,8 @@
 @02_tables/hca_archive_log.sql
 @02_tables/hca_psp.sql
 @02_tables/hca_psp_part_ref.sql
+@02_tables/hca_formula_ruleset.sql
+@02_tables/hca_formula_rule.sql
 
 @03_views/hca_info_views.sql
 @03_views/hca_upload_views.sql

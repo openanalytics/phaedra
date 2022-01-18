@@ -1,4 +1,5 @@
 create type num_val_array as varray(10000) of binary_float;
+/
 
 create table hca_subwellfeature_value (
     well_id number not null,
@@ -28,6 +29,7 @@ create or replace function array_length(ar in num_val_array, dim in number) retu
 begin
    return ar.count;
 end;
+/
 
 create global temporary table hca_subwellfeature_value_tmp (
     well_id number not null,

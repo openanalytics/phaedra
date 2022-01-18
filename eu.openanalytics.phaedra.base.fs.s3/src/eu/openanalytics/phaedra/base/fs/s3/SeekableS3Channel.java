@@ -54,8 +54,11 @@ public class SeekableS3Channel implements SeekableByteChannel, Closeable {
 		byte[] bytes = new byte[requestedRead];
 		int totalRead = 0;
 		
+		long endPos = Math.min(pos + requestedRead - 1, length);
+		if (pos == endPos) return -1;
+		
 		GetObjectRequest req = new GetObjectRequest(bucketName, key);
-		req.setRange(pos, pos + requestedRead - 1);
+		req.setRange(pos, endPos);
 		try (
 			S3Object o = s3.getObject(req);
 			S3ObjectInputStream input = o.getObjectContent();

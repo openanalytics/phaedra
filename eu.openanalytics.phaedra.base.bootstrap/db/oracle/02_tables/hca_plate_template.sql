@@ -2,7 +2,7 @@ CREATE TABLE hca_plate_template (
 	template_id			number not null,
 	protocolclass_id	number not null,
 	template_name		varchar2(1000) not null,
-	rows				number not null,
+	"ROWS"				number not null,
 	columns				number not null,
 	creator				varchar2(200),
 	data_xml			XMLType	
