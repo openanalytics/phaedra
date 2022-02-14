@@ -59,7 +59,6 @@ import eu.openanalytics.phaedra.model.protocol.vo.ProtocolClass;
 import eu.openanalytics.phaedra.ui.curve.CompoundWithGrouping;
 import eu.openanalytics.phaedra.ui.protocol.ImageSettingsService;
 import eu.openanalytics.phaedra.validation.ValidationService.CompoundValidationStatus;
-import eu.openanalytics.phaedra.validation.ValidationService.EntityStatus;
 import eu.openanalytics.phaedra.validation.ValidationService.PlateValidationStatus;
 import eu.openanalytics.phaedra.wellimage.ImageRenderService;
 
@@ -352,7 +351,7 @@ public class CompoundImageContentProvider extends RichColumnAccessor<CompoundWit
 			selectedWellPerCompoundConc.put(key, newWell);
 		}
 		getWellImageData(newWell);
-		table.doCommand(new VisualRefreshCommand());
+		Display.getDefault().asyncExec(() -> { if (table != null) { table.doCommand(new VisualRefreshCommand()); } });
 	}
 
 	public void saveSettings(Properties properties) {
