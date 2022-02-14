@@ -385,7 +385,7 @@ public class DataCaptureService extends BaseJPAService {
 	}
 	
 	public List<SavedLogEvent> getFailedSavedEvents(String sourcePath) {
-		String jpql = "SELECT e FROM SavedLogEvent e WHERE e.sourcePath = ?1 and e.status = -1 ORDER BY e.date";
+		String jpql = "SELECT DISTINCT(e.taskId) FROM SavedLogEvent e WHERE e.sourcePath = ?1 and e.status = -1 ORDER BY e.date";
 		List<SavedLogEvent> items = getList(jpql, SavedLogEvent.class, sourcePath);
 		return items;
 	}
