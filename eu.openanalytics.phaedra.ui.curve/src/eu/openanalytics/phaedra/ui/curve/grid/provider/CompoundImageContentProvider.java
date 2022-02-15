@@ -1,6 +1,5 @@
 package eu.openanalytics.phaedra.ui.curve.grid.provider;
 
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.BitSet;
@@ -28,6 +27,7 @@ import org.eclipse.nebula.widgets.nattable.config.IConfiguration;
 import org.eclipse.nebula.widgets.nattable.data.convert.DefaultDisplayConverter;
 import org.eclipse.nebula.widgets.nattable.painter.cell.AbstractCellPainter;
 import org.eclipse.swt.SWT;
+import org.eclipse.swt.graphics.Color;
 import org.eclipse.swt.graphics.GC;
 import org.eclipse.swt.graphics.Image;
 import org.eclipse.swt.graphics.ImageData;
@@ -47,6 +47,7 @@ import eu.openanalytics.phaedra.base.ui.nattable.painter.FlagCellPainter.FlagMap
 import eu.openanalytics.phaedra.base.ui.nattable.selection.ISelectionDataColumnAccessor;
 import eu.openanalytics.phaedra.base.ui.util.toolitem.DropdownToolItemFactory;
 import eu.openanalytics.phaedra.base.util.CollectionUtils;
+import eu.openanalytics.phaedra.base.util.misc.EclipseLog;
 import eu.openanalytics.phaedra.base.util.misc.NumberUtils;
 import eu.openanalytics.phaedra.base.util.misc.Properties;
 import eu.openanalytics.phaedra.model.plate.vo.Compound;
@@ -56,6 +57,7 @@ import eu.openanalytics.phaedra.model.protocol.util.Formatters;
 import eu.openanalytics.phaedra.model.protocol.vo.ImageChannel;
 import eu.openanalytics.phaedra.model.protocol.vo.ImageSettings;
 import eu.openanalytics.phaedra.model.protocol.vo.ProtocolClass;
+import eu.openanalytics.phaedra.ui.curve.Activator;
 import eu.openanalytics.phaedra.ui.curve.CompoundWithGrouping;
 import eu.openanalytics.phaedra.ui.protocol.ImageSettingsService;
 import eu.openanalytics.phaedra.validation.ValidationService.CompoundValidationStatus;
@@ -536,35 +538,38 @@ public class CompoundImageContentProvider extends RichColumnAccessor<CompoundWit
 			plates.parallelStream().forEach(plate -> {
 				if (!plate.isImageAvailable()) return;
 
-				for (CompoundWithGrouping gridCompound : compounds) {
-					if (gridCompound.getPlate() != plate) continue;
-					if (monitor.isCanceled()) return;
-
-					BitSet imagesAvailable = new BitSet();
-
-					for (Well well: gridCompound.getWells()) {
-						if (monitor.isCanceled()) return;
-						if (table != null && table.isDisposed()) return;
-
-						String conc = getDisplayConc(well.getCompoundConcentration());
-						int index = concentrations.indexOf(conc);
-
-						if (index < 0) continue;
-						if (!imagesAvailable.get(index)) {
-							imagesAvailable.set(index);
-
-							monitor.subTask("Loading image for well " + NumberUtils.getWellCoordinate(well.getRow(), well.getColumn()));
-
-							// Caches the image.
-							getWellImageData(well);
-							String key = getCompConcKey(gridCompound, conc);
-							synchronized (selectedWellPerCompoundConc) {
-								selectedWellPerCompoundConc.put(key, well);
+				try {
+					for (CompoundWithGrouping gridCompound : compounds) {
+						if (gridCompound.getPlate() != plate) continue;
+	
+						BitSet imagesAvailable = new BitSet();
+	
+						for (Well well: gridCompound.getWells()) {
+							if (monitor.isCanceled()) return;
+							if (table == null || table.isDisposed()) return;
+	
+							String conc = getDisplayConc(well.getCompoundConcentration());
+							int index = concentrations.indexOf(conc);
+	
+							if (index < 0) continue;
+							if (!imagesAvailable.get(index)) {
+								imagesAvailable.set(index);
+	
+								monitor.subTask("Loading image for well " + NumberUtils.getWellCoordinate(well.getRow(), well.getColumn()));
+	
+								// Caches the image.
+								getWellImageData(well);
+								String key = getCompConcKey(gridCompound, conc);
+								synchronized (selectedWellPerCompoundConc) {
+									selectedWellPerCompoundConc.put(key, well);
+								}
 							}
 						}
+						Display.getDefault().asyncExec(() -> { if (table != null) { table.doCommand(new VisualRefreshCommand()); } });
+						monitor.worked(1);
 					}
-					Display.getDefault().asyncExec(() -> { if (table != null) { table.doCommand(new VisualRefreshCommand()); } });
-					monitor.worked(1);
+				} catch (Throwable t) {
+					EclipseLog.error("Failed to load compound images for plate " + plate, t, Activator.PLUGIN_ID);
 				}
 			});
 
@@ -584,7 +589,7 @@ public class CompoundImageContentProvider extends RichColumnAccessor<CompoundWit
 				}
 			}
 			return imgData;
-		} catch (IOException e) {
+		} catch (Exception e) {
 			return null;
 		}
 	}
@@ -599,16 +604,21 @@ public class CompoundImageContentProvider extends RichColumnAccessor<CompoundWit
 
 		Image tempImg = null;
 		GC gc = null;
+		Color fgColor = null;
 		try {
 			tempImg = new Image(null, imgData);
 			gc = new GC(tempImg);
 			gc.setLineWidth(3);
-			gc.setForeground(gc.getDevice().getSystemColor(SWT.COLOR_WHITE));
+			
+			fgColor = new Color(gc.getDevice(), 255, 255, 255);
+			gc.setForeground(fgColor);
+			
 			gc.drawLine(w-15, 9, w-5, 9);
 			gc.drawLine(w-10, 5, w-10, 15);
 			gc.dispose();
 			return tempImg.getImageData();
 		} finally {
+			if (fgColor != null) fgColor.dispose();
 			if (gc != null) gc.dispose();
 			if (tempImg != null) tempImg.dispose();
 		}

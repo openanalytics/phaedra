@@ -119,10 +119,12 @@ public class CompoundGridEditor extends DecoratedEditor {
 			// Propagate the selection to the other tab.
 			if (!imageTabInitialized) return;
 			if (event.getSource() == curveGrid.getSelectionProvider()) {
+				if (imageGrid.isDisposed()) return;
 				imageGrid.preSelection();
 				imageGrid.getSelectionProvider().setSelection(event.getSelection());
 				imageGrid.postSelection();
 			} else if (event.getSource() == imageGrid.getSelectionProvider()) {
+				if (curveGrid.isDisposed()) return;
 				curveGrid.preSelection();
 				curveGrid.getSelectionProvider().setSelection(event.getSelection());
 				curveGrid.postSelection();
