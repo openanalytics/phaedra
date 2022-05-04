@@ -205,10 +205,31 @@ public class ZIPDecoder implements IDecodeAPI {
 			expectedSize[1] = (int)Math.ceil(region.height * scale);
 		}
 		if (expectedSize[0] != img.width || expectedSize[1] != img.height) {
-			data = data.scaledTo(expectedSize[0], expectedSize[1]);	
+			if (data.depth == 1) {
+				// Convert to 8bit temporarily because scaledTo does not support 1bit
+				ImageData tmp = changeDepth(data, 8);
+				tmp = tmp.scaledTo(expectedSize[0], expectedSize[1]);
+				data = changeDepth(tmp, 1);
+			} else {
+				data = data.scaledTo(expectedSize[0], expectedSize[1]);	
+			}
 		}
 		
 		return data;
+	}
+	
+	private ImageData changeDepth(ImageData data, int newDepth) {
+		ImageData converted = new ImageData(data.width, data.height, newDepth, data.palette);
+		int[] lineBuffer = new int[data.width];
+		int maxValue = ((int) Math.pow(2, newDepth)) - 1;
+		for (int y=0; y < data.height; y++) {
+			data.getPixels(0, y, lineBuffer.length, lineBuffer, 0);
+			for (int x=0; x < lineBuffer.length; x++) {
+				lineBuffer[x] = lineBuffer[x] > 0 ? maxValue : 0;
+			}
+			converted.setPixels(0, y, lineBuffer.length, lineBuffer, 0);
+		}
+		return converted;
 	}
 	
 	private void openCodestream(CodeStreamAccessor accessor) throws IOException {
