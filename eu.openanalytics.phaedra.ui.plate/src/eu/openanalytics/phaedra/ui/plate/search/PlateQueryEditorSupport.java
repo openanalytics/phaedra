@@ -103,7 +103,7 @@ public class PlateQueryEditorSupport extends AbstractQueryEditorSupport {
 			case 14:
 				return rowObject.getCalculationError();
 			case 15:
-				return rowObject.getCalculationDate();
+				return rowObject.getValidationDate();
 			case 16:
 				return rowObject.getValidationUser();
 			case 17:
