@@ -6,6 +6,7 @@ import org.hyperic.sigar.Sigar;
 import org.hyperic.sigar.SigarException;
 
 import eu.openanalytics.phaedra.base.util.misc.EclipseLog;
+import eu.openanalytics.phaedra.datacapture.DataCaptureService;
 import eu.openanalytics.phaedra.datacapture.metrics.Activator;
 import eu.openanalytics.phaedra.datacapture.metrics.internal.dao.ServerMetricDAO;
 import eu.openanalytics.phaedra.datacapture.metrics.model.ServerMetric;
@@ -64,7 +65,6 @@ public class MetricCollector {
 		metrics.setTimestamp(new Date(System.currentTimeMillis()));
 		
 		ServerMetrics serverMetrics = ServerMetrics.get(sigar);
-		
 		metrics.setCpu(serverMetrics.getCpuUsed());
 		metrics.setDiskUsage(serverMetrics.getDiskSizeUsed());
 		metrics.setDiskTotal(serverMetrics.getDiskSizeTotal());
@@ -74,10 +74,12 @@ public class MetricCollector {
 		metrics.setHeapUsage(serverMetrics.getHeapSizeUsed());
 
 		NetworkMetrics networkMetrics = NetworkMetrics.get(sigar);
-		
 		metrics.setUploadSpeed(networkMetrics.getTotaltx());
 		metrics.setDownloadSpeed(networkMetrics.getTotalrx());
 		metrics.setBandwidth(networkMetrics.getBandwidth());
+		
+		DataCaptureService dataCaptureService = DataCaptureService.getInstance();
+		metrics.setDcServerId(dataCaptureService.getServerId());
 		
 		return metrics;
 	}
