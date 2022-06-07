@@ -175,6 +175,10 @@ public class DataCaptureService extends BaseJPAService {
 		return runningJobs.get(taskId);
 	}
 	
+	public boolean hasRunningJobs() {
+		return !runningJobs.isEmpty() || DataCaptureJobQueue.getQueueSize() > 0;
+	}
+	
 	/*
 	 * Plate readings
 	 */
