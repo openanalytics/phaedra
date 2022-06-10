@@ -5,6 +5,7 @@ import java.util.Date;
 import org.hyperic.sigar.Sigar;
 import org.hyperic.sigar.SigarException;
 
+import eu.openanalytics.phaedra.base.environment.Screening;
 import eu.openanalytics.phaedra.base.util.misc.EclipseLog;
 import eu.openanalytics.phaedra.datacapture.DataCaptureService;
 import eu.openanalytics.phaedra.datacapture.metrics.Activator;
@@ -14,6 +15,7 @@ import eu.openanalytics.phaedra.datacapture.metrics.model.ServerMetric;
 public class MetricCollector {
 	
 	private long timeInterval;
+	
 	private Sigar sigar;
 	private ServerMetricDAO serverMetricDAO;
 
@@ -26,8 +28,9 @@ public class MetricCollector {
 		// Hidden constructor
 		timeInterval = 5 * 60000;
 		sigar = new Sigar();
-		running = false;
+//		running = false;
 		serverMetricDAO = new ServerMetricDAO();
+		startCollecting();
 	}
 	
 	public static MetricCollector getInstance() {
@@ -92,6 +95,14 @@ public class MetricCollector {
 			
 			while (running) {
 				try {
+					if (DataCaptureService.getInstance().hasRunningJobs()) {
+						int minTimeInterval = Integer.getInteger(Screening.getEnvironment().getConfig().getValue("dc.collect.metric.interval.min"), 10000);
+						setTimeInterval(minTimeInterval);
+					} else {
+						int maxTimeInterval = Integer.getInteger(Screening.getEnvironment().getConfig().getValue("dc.collect.metric.interval.max"), 1800000);
+						setTimeInterval(maxTimeInterval);
+					}
+					
 					ServerMetric metrics = collectNow();
 					serverMetricDAO.insertValue(metrics);
 					errorCount = 0;
