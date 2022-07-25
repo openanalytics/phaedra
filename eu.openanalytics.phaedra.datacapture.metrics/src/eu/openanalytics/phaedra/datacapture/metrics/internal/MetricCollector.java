@@ -28,7 +28,7 @@ public class MetricCollector {
 		// Hidden constructor
 		timeInterval = 5 * 60000;
 		sigar = new Sigar();
-//		running = false;
+		running = false;
 		serverMetricDAO = new ServerMetricDAO();
 		startCollecting();
 	}
