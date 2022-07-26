@@ -92,7 +92,14 @@ public class RejectWellsDialog extends BaseValidationDialog {
 	@Override
 	protected void doAction(String reason) {
 		WellStatus status = SelectionUtils.getFirstObject(statusComboViewer.getSelection(), WellStatus.class);
-		Action action = (status == WellStatus.REJECTED_PHAEDRA) ? Action.REJECT_WELL : Action.REJECT_OUTLIER_WELL;
+		Action action = Action.REJECT_OUTLIER_WELL;
+		if (status == WellStatus.REJECTED_PHAEDRA) {
+			action = Action.REJECT_WELL;
+		} else if (status == WellStatus.REJECTED_TOXIC) {
+			action = Action.REJECT_TOXIC_WELL;
+		} else {
+			action = Action.REJECT_OUTLIER_WELL;
+		}
 		ValidationJobHelper.doInJob(action, reason, () -> ValidationUtils.applyRejectReason(wells, reason), wells);
 	}
 	

@@ -12,6 +12,7 @@ import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.eclipse.core.runtime.Assert;
 import org.eclipse.core.runtime.Platform;
@@ -50,7 +51,6 @@ import eu.openanalytics.phaedra.model.plate.vo.Plate;
 import eu.openanalytics.phaedra.model.plate.vo.Well;
 import eu.openanalytics.phaedra.model.protocol.util.ProtocolUtils;
 import eu.openanalytics.phaedra.model.protocol.vo.Feature;
-import eu.openanalytics.phaedra.validation.ValidationService.CompoundValidationStatus;
 import eu.openanalytics.phaedra.validation.ValidationService.PlateApprovalStatus;
 import eu.openanalytics.phaedra.validation.ValidationService.PlateCalcStatus;
 import eu.openanalytics.phaedra.validation.ValidationService.PlateValidationStatus;
@@ -588,7 +588,7 @@ public class CurveFitService extends BaseJPAService {
 				// PHA-861: Let approvers view also the invalidated data
 				.filter(c -> isIgnoreInvalidatedPlateCheck || !PlateValidationStatus.INVALIDATED.matches(c.getPlate()))
 				.flatMap(c -> streamableList(c.getWells()).stream())
-				.filter(w -> isValidDataPoint(w))
+				.filter(w -> isValidDataPoint(w, feature))
 				.sorted(Comparator.comparingLong(Well::getId));
 		
 		List<Well> wells = null;
@@ -615,7 +615,10 @@ public class CurveFitService extends BaseJPAService {
 			
 			double conc = well.getCompoundConcentration();
 			concs[i] = NumberUtils.roundUp(-Math.log10(conc), 3);
-			accepts[i] = well.getStatus() >= 0 && well.getPlate().getValidationStatus() >= 0 && well.getPlate().getApprovalStatus() >= 0;
+			if (includesToxicWells(feature) && well.getStatus() == WellStatus.REJECTED_TOXIC.getCode())
+				accepts[i] = well.getPlate().getValidationStatus() >= 0 && well.getPlate().getApprovalStatus() >= 0;
+			else
+				accepts[i] = well.getStatus() >= 0 && well.getPlate().getValidationStatus() >= 0 && well.getPlate().getApprovalStatus() >= 0;
 
 			//TODO Special treatment for NaN/Inf?
 			PlateDataAccessor dataAccessor = CalculationService.getInstance().getAccessor(well.getPlate());
@@ -628,13 +631,17 @@ public class CurveFitService extends BaseJPAService {
 		return input;
 	}
 	
-	private boolean isValidDataPoint(Well well) {
+	private boolean isValidDataPoint(Well well, Feature feature) {
 		if (well.getCompoundConcentration() == 0.0) return false;
 		
 		int[] invalidCodes = {
 				WellStatus.REJECTED_OUTLIER_PHAEDRA.getCode(),
 				WellStatus.REJECTED_DATACAPTURE.getCode(),
 				WellStatus.REJECTED_PLATEPREP.getCode() };
+		
+		if (!includesToxicWells(feature))
+			invalidCodes = ArrayUtils.add(invalidCodes, WellStatus.REJECTED_TOXIC.getCode());
+		
 		if (CollectionUtils.find(invalidCodes, well.getStatus()) >= 0) return false;
 		
 		if (ProtocolUtils.isControl(well.getWellType()) && !allowFitOnControlWells) {
@@ -676,6 +683,10 @@ public class CurveFitService extends BaseJPAService {
 			}
 		}
 		return new CurveGrouping(keys, values);
+	}
+	
+	private boolean includesToxicWells(Feature feature) {
+		return Boolean.valueOf(feature.getCurveSettings().getOrDefault("includeToxicWells", "false"));
 	}
 	
 	public CurveGrouping[] getGroupings(Compound c, Feature f) {

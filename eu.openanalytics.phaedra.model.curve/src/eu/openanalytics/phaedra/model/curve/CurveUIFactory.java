@@ -21,6 +21,7 @@ import org.eclipse.swt.custom.CCombo;
 import org.eclipse.swt.events.SelectionAdapter;
 import org.eclipse.swt.events.SelectionEvent;
 import org.eclipse.swt.layout.GridLayout;
+import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Label;
@@ -59,6 +60,10 @@ public class CurveUIFactory {
 		Link clearSettingsLnk = new Link(area, SWT.NONE);
 		clearSettingsLnk.setText("<a>Clear settings</a>");
 		GridDataFactory.fillDefaults().span(2,1).applyTo(clearSettingsLnk);
+		
+		Button includeToxicWells = new Button(area, SWT.CHECK);
+		includeToxicWells.setText("Include toxic wells");
+		GridDataFactory.fillDefaults().span(2,1).applyTo(includeToxicWells);
 		
 		Label lbl = new Label(area, SWT.NONE);
 		lbl.setText("Model:");
@@ -99,7 +104,17 @@ public class CurveUIFactory {
 
 		// Input & listeners
 		CurveSettingsMap observableMap = (customSettings == null) ? new CurveSettingsMap(feature.getCurveSettings()) : null;
-		
+		if (observableMap.containsKey("includeToxicWells"))
+			includeToxicWells.setSelection(Boolean.valueOf(observableMap.get("includeToxicWells")));
+		includeToxicWells.addSelectionListener(new SelectionAdapter() {
+			@Override
+			public void widgetSelected(SelectionEvent e) {
+				if (observableMap != null) 
+					observableMap.put("includeToxicWells", String.valueOf(includeToxicWells.getSelection()));
+				dirtyListener.handleEvent(null);
+			}
+		});
+				
 		String[] models = CurveFitService.getInstance().getFitModels();
 		String[] allModels = new String[models.length + 1];
 		allModels[0] = "";
@@ -226,6 +241,7 @@ public class CurveUIFactory {
 			groupBy3Cmb.select(0);
 			onModelSelection.widgetSelected(null);
 			if (dirtyListener != null) dirtyListener.handleEvent(null);
+			includeToxicWells.setSelection(false);
 		});
 		
 		onModelSelection.widgetSelected(null);

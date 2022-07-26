@@ -32,6 +32,7 @@ import eu.openanalytics.phaedra.validation.action.plate.ResetPlateValidationActi
 import eu.openanalytics.phaedra.validation.action.plate.ValidatePlateAction;
 import eu.openanalytics.phaedra.validation.action.well.AcceptWellAction;
 import eu.openanalytics.phaedra.validation.action.well.RejectOutlierWellAction;
+import eu.openanalytics.phaedra.validation.action.well.RejectToxicWellAction;
 import eu.openanalytics.phaedra.validation.action.well.RejectWellAction;
 import eu.openanalytics.phaedra.validation.action.well.ResetWellAction;
 import eu.openanalytics.phaedra.validation.hook.ValidationHookManager;
@@ -119,7 +120,7 @@ public class ValidationService {
 	 * @return True if the action is a well action.
 	 */
 	public static boolean isWellAction(Action action) {
-		return (action == Action.REJECT_WELL || action == Action.REJECT_OUTLIER_WELL
+		return (action == Action.REJECT_WELL || action == Action.REJECT_OUTLIER_WELL || action == Action.REJECT_TOXIC_WELL
 				|| action == Action.ACCEPT_WELL || action == Action.RESET_WELL);
 	}
 
@@ -235,6 +236,7 @@ public class ValidationService {
 
 		REJECT_WELL,
 		REJECT_OUTLIER_WELL,
+		REJECT_TOXIC_WELL,
 		ACCEPT_WELL,
 		RESET_WELL,
 
@@ -265,6 +267,8 @@ public class ValidationService {
 				"The data point will be excluded from all calculations and will be marked as an outlier in other systems"),
 		REJECTED_OUTLIER_PHAEDRA(-8, "Rejected (technical issue)",
 				"The data point will be excluded from all calculations and will not be visible in other systems"),
+		REJECTED_TOXIC(-16, "Rejected (toxic)",
+				"The data point will be excluded from all calculations except for the features where the curve fitting configuration is set to include the toxic wells")
 		;
 
 		private int code;
@@ -468,6 +472,7 @@ public class ValidationService {
 
 		actionHandlers.put(Action.REJECT_WELL, new RejectWellAction());
 		actionHandlers.put(Action.REJECT_OUTLIER_WELL, new RejectOutlierWellAction());
+		actionHandlers.put(Action.REJECT_TOXIC_WELL, new RejectToxicWellAction());
 		actionHandlers.put(Action.ACCEPT_WELL, new AcceptWellAction());
 		actionHandlers.put(Action.RESET_WELL, new ResetWellAction());
 

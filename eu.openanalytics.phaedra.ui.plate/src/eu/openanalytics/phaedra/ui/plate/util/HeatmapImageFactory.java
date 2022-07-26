@@ -170,6 +170,8 @@ public class HeatmapImageFactory {
 				c = colorStore.get(new RGB(255, 0, 0));
 			} else if (status == WellStatus.REJECTED_DATACAPTURE.getCode()) {
 				c = colorStore.get(new RGB(0, 0, 255));
+			} else if (status == WellStatus.REJECTED_TOXIC.getCode()) {
+				c = colorStore.get(new RGB(0, 0, 0));
 			} else {
 				c = colorStore.get(new RGB(255, 255, 0));
 			}
