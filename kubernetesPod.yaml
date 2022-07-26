@@ -14,5 +14,7 @@ spec:
      resources:
        requests:
          memory: "4Gi"
+         ephemeral-storage: "16Gi"
        limits:
          memory: "8Gi"
+         ephemeral-storage: "24Gi"
