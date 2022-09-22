@@ -165,7 +165,8 @@ public class DBDataSource implements ISubWellDataSource {
 		if (data.isEmpty()) return;
 		
 		String wellIds = data.values().stream().flatMap(m -> m.keySet().stream()).distinct().map(w -> String.valueOf(w.getId())).collect(Collectors.joining(","));
-		String sql = String.format("select count(*) from %s.%s where well_id in (%s)", SCHEMA, DATA_TABLE, wellIds);
+		String featureIds = data.keySet().stream().map(f -> String.valueOf(f.getId())).collect(Collectors.joining(","));
+		String sql = String.format("select count(*) from %s.%s where well_id in (%s) and feature_id in (%s)", SCHEMA, DATA_TABLE, wellIds, featureIds);
 		int rowCount = select(sql, rs -> (rs.next()) ? rs.getInt(1) : 0, 0);
 		
 		if (rowCount == 0) {

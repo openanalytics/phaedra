@@ -33,9 +33,12 @@ public class SubWellDataPersistor extends BaseDataPersistor {
 		String[] featureNames = Arrays.stream(keys)
 				.map(key -> key.substring(key.indexOf('.') + 1))
 				.distinct().toArray(i -> new String[i]);
-		final Map<String, SubWellFeature> featureMapping = new HashMap<>();
+		String[] wellIds = Arrays.stream(keys)
+				.map(key -> key.substring(0, key.indexOf('.')))
+				.distinct().toArray(i -> new String[i]);
 		
 		// Run this in a EM-locked block to avoid JPA concurrency issues.
+		final Map<String, SubWellFeature> featureMapping = new HashMap<>();
 		GenericEntityService.getInstance().runInLock(() -> {
 			// Create a mapping of all known feature names for this protocol class.
 			ProtocolClass pClass = ProtocolUtils.getProtocolClass(plate);
@@ -50,34 +53,43 @@ public class SubWellDataPersistor extends BaseDataPersistor {
 			return null;
 		});
 		
+		// To conserve memory, process the data in groups of 50.
+		int groupNr = 1;
+		int groupSize = 50;
+		
 		Map<SubWellFeature, Map<Well, Object>> dataToSave = new HashMap<>();
 		for (String featureName: featureNames) {
-			Map<Well, Object> data = new HashMap<>();
+			SubWellFeature feature = featureMapping.get(featureName);
+			if (feature == null) continue;
 			
-			String[] wellIds = Arrays.stream(keys)
-					.map(key -> key.substring(0, key.indexOf('.')))
-					.distinct().toArray(i -> new String[i]);
+			Map<Well, Object> data = new HashMap<>();
 			
 			for (String wellId: wellIds) {
 				final Well well = PlateUtils.getWell(plate, Integer.parseInt(wellId));
-				if (well.getStatus() == WellStatus.REJECTED_DATACAPTURE.getCode()) {
-					continue;
-				}
+				if (well.getStatus() == WellStatus.REJECTED_DATACAPTURE.getCode()) continue;
+				
 				String key = String.format("%s%s.%s", DefaultDataCaptureStore.WELL_SWDATA_PREFIX, wellId, featureName);
 				Object value = store.readValue(key);
 				data.put(well, value);
 			}
 			
-			if (!data.isEmpty()) {
-				SubWellFeature feature = featureMapping.get(featureName);
-				if (feature != null) dataToSave.put(feature, data);
-			}
+			if (!data.isEmpty()) dataToSave.put(feature, data);
+			
+			if (groupNr % groupSize == 0) processDataGroup(dataToSave);
+			groupNr++;
 		}
 		
-		hasSubwellData = (!dataToSave.isEmpty());
-		if (hasSubwellData) SubWellService.getInstance().updateData(dataToSave);
+		// Process the remaining data, if any.
+		processDataGroup(dataToSave);
 	}
 
+	private void processDataGroup(Map<SubWellFeature, Map<Well, Object>> dataToSave) throws IOException {
+		if (dataToSave.isEmpty()) return;
+		hasSubwellData = true;
+		SubWellService.getInstance().updateData(dataToSave);
+		dataToSave.clear();
+	}
+	
 	@Override
 	public void postPersist(Plate plate) throws DataCaptureException, IOException {
 		if (hasSubwellData) {
