@@ -114,7 +114,7 @@ public class PlateTemplateBrowser extends ViewPart {
 						// Loading all templates for a protocol class is too slow. Load only the IDs here.
 //						List<PlateTemplate> templates = PlateDefinitionService.getInstance().getTemplateManager().getTemplates(protocolClass.getId());
 //						PlateTemplate[] array = CollectionUtils.listToArray(templates);
-						PlateTemplate[] array = ids.stream().map(id -> {
+						PlateTemplate[] array = ids.stream().sorted().map(id -> {
 							PlateTemplate t = new PlateTemplate();
 							t.setId(id);
 							return t;
