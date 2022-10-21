@@ -605,7 +605,7 @@ public class ProtocolService extends BaseJPAService {
 	public FeatureClass createFeatureClass() {
 		FeatureClass fClass = new FeatureClass();
 		fClass.setPattern("1");
-		fClass.setPatternType("bit");
+		fClass.setPatternType("literal");
 		fClass.setLabel("NewClass");
 		fClass.setDescription("");
 		fClass.setSymbol("Rectangle");

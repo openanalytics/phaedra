@@ -1,5 +1,8 @@
 package eu.openanalytics.phaedra.model.curve;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -21,19 +24,24 @@ import org.eclipse.swt.custom.CCombo;
 import org.eclipse.swt.events.SelectionAdapter;
 import org.eclipse.swt.events.SelectionEvent;
 import org.eclipse.swt.layout.GridLayout;
-import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Label;
 import org.eclipse.swt.widgets.Link;
 import org.eclipse.swt.widgets.Listener;
+import org.eclipse.swt.widgets.Table;
+import org.eclipse.swt.widgets.TableColumn;
+import org.eclipse.swt.widgets.TableItem;
 import org.eclipse.swt.widgets.Text;
 
 import eu.openanalytics.phaedra.base.ui.util.misc.FormEditorUtils;
 import eu.openanalytics.phaedra.model.curve.CurveParameter.ParameterType;
 import eu.openanalytics.phaedra.model.curve.CurveParameter.Value;
 import eu.openanalytics.phaedra.model.protocol.ProtocolService;
+import eu.openanalytics.phaedra.model.protocol.util.ProtocolUtils;
 import eu.openanalytics.phaedra.model.protocol.vo.Feature;
+import eu.openanalytics.phaedra.model.protocol.vo.FeatureClass;
+import eu.openanalytics.phaedra.model.protocol.vo.ProtocolClass;
 
 public class CurveUIFactory {
 
@@ -60,10 +68,6 @@ public class CurveUIFactory {
 		Link clearSettingsLnk = new Link(area, SWT.NONE);
 		clearSettingsLnk.setText("<a>Clear settings</a>");
 		GridDataFactory.fillDefaults().span(2,1).applyTo(clearSettingsLnk);
-		
-		Button includeToxicWells = new Button(area, SWT.CHECK);
-		includeToxicWells.setText("Include toxic wells");
-		GridDataFactory.fillDefaults().span(2,1).applyTo(includeToxicWells);
 		
 		Label lbl = new Label(area, SWT.NONE);
 		lbl.setText("Model:");
@@ -101,17 +105,67 @@ public class CurveUIFactory {
 			layout.horizontalSpacing = Math.max(layout.horizontalSpacing, 8);
 			additionParamCmp.setLayout(layout);
 		}
-
+		
+		lbl = new Label(area, SWT.NONE);
+		lbl.setText("Exclude classes:");
+		
+		Table excludeClasses = new Table(area, SWT.BORDER | SWT.MULTI | SWT.FULL_SELECTION | SWT.V_SCROLL | SWT.CHECK);
+		excludeClasses.setLinesVisible(true);
+		excludeClasses.setHeaderVisible(false);
+		GridDataFactory.fillDefaults().grab(true, true).hint(SWT.DEFAULT, 50).applyTo(excludeClasses);
+		
+		List<Feature> allFeatures = ProtocolUtils.getFeatures(feature.getProtocolClass());
+		List<FeatureClass> featureClasses = new ArrayList<FeatureClass>();
+		allFeatures.stream().forEach(f -> { if (f.getFeatureClasses() != null && !f.getFeatureClasses().isEmpty()) featureClasses.addAll(f.getFeatureClasses()); });
+		
+		String[] titles = { " ", "Class", "Feature ID", "Description"};
+	    for (int i = 0; i < titles.length; i++) {
+	      TableColumn column = new TableColumn(excludeClasses, SWT.NONE);
+	      column.setText(titles[i]);
+	    }
+		
+		
 		// Input & listeners
 		CurveSettingsMap observableMap = (customSettings == null) ? new CurveSettingsMap(feature.getCurveSettings()) : null;
-		if (observableMap.containsKey("includeToxicWells"))
-			includeToxicWells.setSelection(Boolean.valueOf(observableMap.get("includeToxicWells")));
-		includeToxicWells.addSelectionListener(new SelectionAdapter() {
+		for (FeatureClass fClass: featureClasses) {
+			TableItem fcItem = new TableItem(excludeClasses, SWT.NONE);
+			fcItem.setText(0, "");
+			fcItem.setText(1, fClass.getLabel());
+			fcItem.setText(2, String.valueOf(fClass.getId()));
+			if (feature.getCurveSettings().containsKey("excludClasses") 
+					&& feature.getCurveSettings().get("excludClasses").contains(String.valueOf(fClass.getId()))) {
+				fcItem.setChecked(true);
+			}
+		}
+		
+		for (int i = 0; i < titles.length; i++) {
+			excludeClasses.getColumn(i).pack();
+		}
+
+		excludeClasses.addSelectionListener(new SelectionAdapter() {
 			@Override
 			public void widgetSelected(SelectionEvent e) {
-				if (observableMap != null) 
-					observableMap.put("includeToxicWells", String.valueOf(includeToxicWells.getSelection()));
-				dirtyListener.handleEvent(null);
+				if (observableMap != null) {
+					TableItem tableItem = (TableItem) e.item;
+					String[] excludClassesArr = observableMap.getOrDefault("excludClasses", "").split(",");
+					HashSet<String> excludClassesSet = new HashSet<String>(Arrays.asList(excludClassesArr));
+					if (tableItem.getChecked()) {
+						excludClassesSet.add(tableItem.getText(2));
+					} else {						
+						excludClassesSet.remove(tableItem.getText(2));
+					}
+					
+					if (excludClassesSet.isEmpty()) {
+						observableMap.remove("excludClasses");
+					} else {
+						String excludClasses = excludClassesSet.stream().map(Object::toString).collect(Collectors.joining(","));
+						observableMap.remove("excludClasses");
+						observableMap.put("excludClasses", excludClasses);
+					}
+					
+				}
+				if (dirtyListener != null)
+					dirtyListener.handleEvent(null);
 			}
 		});
 				
@@ -148,6 +202,7 @@ public class CurveUIFactory {
 			groupBy1Cmb.addListener(SWT.Selection, dirtyListener);
 			groupBy2Cmb.addListener(SWT.Selection, dirtyListener);
 			groupBy3Cmb.addListener(SWT.Selection, dirtyListener);
+			excludeClasses.addListener(SWT.Selection, dirtyListener);
 		}
 		
 		SelectionAdapter onModelSelection = new SelectionAdapter() {
@@ -241,13 +296,12 @@ public class CurveUIFactory {
 			groupBy3Cmb.select(0);
 			onModelSelection.widgetSelected(null);
 			if (dirtyListener != null) dirtyListener.handleEvent(null);
-			includeToxicWells.setSelection(false);
+			excludeClasses.setSelection(-1);;
 		});
 		
 		onModelSelection.widgetSelected(null);
 		return area;
 	}
-	
 	
 	private static class CurveSettingsMap extends ObservableMap<String, String> {
 		

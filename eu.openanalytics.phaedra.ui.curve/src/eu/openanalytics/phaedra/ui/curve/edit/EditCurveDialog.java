@@ -4,6 +4,7 @@ import org.eclipse.jface.dialogs.IDialogConstants;
 import org.eclipse.jface.dialogs.IMessageProvider;
 import org.eclipse.jface.dialogs.MessageDialog;
 import org.eclipse.jface.layout.GridDataFactory;
+import org.eclipse.swt.SWT;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Shell;
@@ -59,7 +60,7 @@ public class EditCurveDialog extends TitleAreaDataBindingDialog {
 		Composite area = super.createDialogAreaComposite(parent);
 		
 		Composite composite = CurveUIFactory.createFields(area, curves[0].getFeature(), customizedSettings, getDataBindingContext(), null);
-		GridDataFactory.fillDefaults().grab(true, true).applyTo(composite);
+		GridDataFactory.fillDefaults().grab(true, true).hint(SWT.DEFAULT, 350).applyTo(composite);
 		
 		return area;
 	}

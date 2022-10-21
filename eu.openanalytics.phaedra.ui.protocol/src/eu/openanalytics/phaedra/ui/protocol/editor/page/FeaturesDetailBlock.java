@@ -685,7 +685,7 @@ public class FeaturesDetailBlock implements IDetailsPage {
 		sectionCurveSettings.setClient(compositeCurve);
 
 		curveSettingsCmp = new Composite(compositeCurve, SWT.NONE);
-		GridDataFactory.fillDefaults().grab(true, true).hint(SWT.DEFAULT, 300).applyTo(curveSettingsCmp);
+		GridDataFactory.fillDefaults().grab(true, true).hint(SWT.DEFAULT, 350).applyTo(curveSettingsCmp);
 		GridLayoutFactory.fillDefaults().applyTo(curveSettingsCmp);
 		
 		/*

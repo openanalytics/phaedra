@@ -90,13 +90,13 @@ public class StatusLayer extends PlatesLayer {
 						} else if (status == WellStatus.REJECTED_DATACAPTURE.getCode()) {
 							gc.setLineStyle(SWT.LINE_SOLID);
 							c = gc.getDevice().getSystemColor(SWT.COLOR_BLUE);
-						} else if (status == WellStatus.REJECTED_TOXIC.getCode()) {
-							gc.setForeground(gc.getDevice().getSystemColor(SWT.COLOR_BLACK));
-							gc.drawLine(x1,y1,x2,y2);
-							gc.drawLine(x2,y1,x1,y2);
-							
-							gc.setLineStyle(SWT.LINE_DASH);
-							c = gc.getDevice().getSystemColor(SWT.COLOR_YELLOW);
+//						} else if (status == WellStatus.REJECTED_TOXIC.getCode()) {
+//							gc.setForeground(gc.getDevice().getSystemColor(SWT.COLOR_BLACK));
+//							gc.drawLine(x1,y1,x2,y2);
+//							gc.drawLine(x2,y1,x1,y2);
+//							
+//							gc.setLineStyle(SWT.LINE_DASH);
+//							c = gc.getDevice().getSystemColor(SWT.COLOR_YELLOW);
 						} else {
 							gc.setLineStyle(SWT.LINE_SOLID);
 							c = gc.getDevice().getSystemColor(SWT.COLOR_YELLOW);
