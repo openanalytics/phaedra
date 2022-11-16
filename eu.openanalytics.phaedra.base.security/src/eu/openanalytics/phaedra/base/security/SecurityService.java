@@ -220,16 +220,17 @@ public class SecurityService {
 
 	private String getHighestRole(String userName, Object object) {
 		String highestRole = null;
-		Set<Group> groups = getMemberships(userName);
-		
+		Set<Group> userGroups = getMemberships(userName);
+
+		// 1. No object given: Get the highest role that is not bound to any particular team.
 		if (object == null) {
-			// Get the highest role that is not bound to any particular team.
-			for (Group g: groups) {
+			for (Group g: userGroups) {
 				if (highestRole == null || Roles.extendsRole(g.getRole(), highestRole)) highestRole = g.getRole();
 			}
 			return highestRole;
 		}
 
+		// 2. Figure out the team(s) that own the object.
 		IOwnedObject ownedObject = null;
 		if (object instanceof IOwnedObject) {
 			ownedObject = (IOwnedObject)object;
@@ -237,20 +238,21 @@ public class SecurityService {
 			IAdaptable adaptable = (IAdaptable)object;
 			ownedObject = adaptable.getAdapter(IOwnedObject.class);
 		}
-		if (ownedObject == null) return getHighestRole(userName, null);
 
-		String[] teams = ownedObject.getOwners();
-		if (teams.length == 0) {
-			// Get the highest role that is not bound to any particular team.
-			for (Group g: groups) {
+		// 3. Object has no owner: Get the highest role that is not bound to any particular team.
+		if (ownedObject == null) return getHighestRole(userName, null);
+		String[] objectTeams = ownedObject.getOwners();
+		if (objectTeams.length == 0) {
+			for (Group g: userGroups) {
 				if (highestRole == null || Roles.extendsRole(g.getRole(), highestRole)) highestRole = g.getRole();
 			}
 			return highestRole;
 		}
 		
-		for (Group group : groups) {
-			for (String team: teams) {
-				boolean hasAccess = group.getTeam().equalsIgnoreCase(team) || group.getTeam().equals(Group.GLOBAL_TEAM);
+		// 4. Match object teams to user memberships
+		for (Group group : userGroups) {
+			for (String team: objectTeams) {
+				boolean hasAccess = group.getTeam().equalsIgnoreCase(team) || team.equals(Group.GLOBAL_TEAM);
 				if (hasAccess) {
 					String role = group.getRole();
 					if (highestRole == null || Roles.extendsRole(role, highestRole)) {
