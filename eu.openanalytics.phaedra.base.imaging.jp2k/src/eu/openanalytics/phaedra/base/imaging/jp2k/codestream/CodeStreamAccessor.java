@@ -27,11 +27,12 @@ public class CodeStreamAccessor {
 	private boolean[] blockCached;
 	private byte[] data;
 	
-	public void init(ICodeStreamByteSource byteSource, long csOffset, int csSize, float blockSizeFraction) {
+	public void init(ICodeStreamByteSource byteSource, long csOffset, int csSize) {
 		this.byteSource = byteSource;
 		this.csOffset = csOffset;
 		this.csSize = csSize;
 		
+		float blockSizeFraction = Float.valueOf(System.getProperty("phaedra.jp2k.blockSizeFraction", "0.1"));
 		this.blockSize = (int) (csSize * blockSizeFraction);
 		if (csSize < 100000) blockSize = csSize;
 		
