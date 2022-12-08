@@ -33,7 +33,8 @@ public class ConcentrationValueConverter implements IConverter {
 		if (fromObject == null) {
 			return null;
 		}
-		return this.to.convert((double) fromObject, this.from);
+		double fromValue = ((Number) fromObject).doubleValue();
+		return this.to.convert(fromValue, this.from);
 	}
 	
 }

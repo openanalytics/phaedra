@@ -38,7 +38,8 @@ public class ConcentrationValueFormatConverter implements IConverter {
 		if (fromObject == null) {
 			return null;
 		}
-		return this.format.format((double) fromObject, this.from);
+		double fromValue = ((Number) fromObject).doubleValue();
+		return this.format.format(fromValue, this.from);
 	}
 	
 }
