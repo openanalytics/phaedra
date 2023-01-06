@@ -84,8 +84,6 @@ public class QueryBuilder {
 		appendIfIncludes(ExportSettings.Includes.RawValue, settings, sb, rawVal, null, null);
 
 		if (settings.includes.contains(ExportSettings.Includes.CurveProperties) || settings.includes.contains(ExportSettings.Includes.CurvePropertiesAll)) {
-			ExportSettings.Includes inc = settings.includes.contains(ExportSettings.Includes.CurveProperties) ? ExportSettings.Includes.CurveProperties : ExportSettings.Includes.CurvePropertiesAll;
-			
 			CurveFitSettings fitSettings = CurveFitService.getInstance().getSettings(feature);
 			if (fitSettings != null) {
 				ICurveFitModel model = CurveFitService.getInstance().getModel(fitSettings.getModelId());
@@ -142,6 +140,10 @@ public class QueryBuilder {
 		sb.append(" WHERE");
 		sb.append(" W.PLATE_ID = P.PLATE_ID AND F.FEATURE_ID = ${featureId}");
 		sb.append(" AND P.EXPERIMENT_ID IN (${experimentIds})");
+		
+		// These additional well_id clauses are here to help with partition pruning on hca_feature_value
+		sb.append(" AND W.WELL_ID >= (select min(well_id) from phaedra.hca_plate_wells where experiment_id in (${experimentIds}))");
+		sb.append(" AND W.WELL_ID <= (select max(well_id) from phaedra.hca_plate_wells where experiment_id in (${experimentIds}))");
 
 		addPlateFilters(sb, settings);
 		addWellFilters(sb, settings);
