@@ -23,6 +23,8 @@ public class ServerMetric {
 
 	private long bandwidth;
 	
+	private String dcServerId;
+	
 	public ServerMetric() {
 	}
 
@@ -120,5 +122,13 @@ public class ServerMetric {
 	
 	public void setBandwidth(long bandwidth) {
 		this.bandwidth = bandwidth;
+	}
+
+	public String getDcServerId() {
+		return dcServerId;
+	}
+
+	public void setDcServerId(String dcServerId) {
+		this.dcServerId = dcServerId;
 	}
 }

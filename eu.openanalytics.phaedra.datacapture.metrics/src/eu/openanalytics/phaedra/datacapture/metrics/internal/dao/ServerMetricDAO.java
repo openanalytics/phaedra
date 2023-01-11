@@ -59,9 +59,9 @@ public class ServerMetricDAO {
 		try (Connection conn = Screening.getEnvironment().getJDBCConnection()) {
 			ps = conn.prepareStatement(
 					"insert into phaedra.hca_dc_metric"
-						+ " (metric_id, timestamp, disk_usage, ram_usage, cpu_usage, dl_speed, ul_speed, total_heap_size, heap_usage)"
+						+ " (metric_id, timestamp, disk_usage, ram_usage, cpu_usage, dl_speed, ul_speed, total_heap_size, heap_usage, dc_server_id)"
 						+ " values(" + JDBCUtils.getSequenceNextValSQL("phaedra.hca_dc_metric_s")
-						+ ",?,?,?,?,?,?,?,?)");
+						+ ",?,?,?,?,?,?,?,?,?)");
 			
 			ps.setTimestamp(1, new java.sql.Timestamp(serverMetric.getTimestamp().getTime()));
 			ps.setLong(2, serverMetric.getDiskUsage());
@@ -71,6 +71,7 @@ public class ServerMetricDAO {
 			ps.setLong(6, serverMetric.getUploadSpeed());
 			ps.setLong(7, serverMetric.getTotalHeapSize());
 			ps.setLong(8, serverMetric.getHeapUsage());
+			ps.setString(9, serverMetric.getDcServerId());
 
 			ps.execute();
 			conn.commit();
