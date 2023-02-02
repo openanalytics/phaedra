@@ -26,9 +26,9 @@ public class WellChartLayerFactory extends ChartLayerFactory<Plate, Well> {
 	public AbstractLegend<Plate, Well> getLegend(ChartName name) {
 		switch (name) {
 		case SCATTER_2D:
-			return new ClassificationScatter2DLegend<Plate, Well>();
+			return new FeatureScatter2DLegend<Plate, Well>();
 		case SCATTER_3D:
-			return new ClassificationScatter3DLegend<Plate, Well>();
+			return new FeatureScatter3DLegend<Plate, Well>();
 		default:
 			return super.getLegend(name);
 		}

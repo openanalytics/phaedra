@@ -46,6 +46,7 @@ import eu.openanalytics.phaedra.model.plate.vo.Well;
 import eu.openanalytics.phaedra.model.protocol.vo.Feature;
 import eu.openanalytics.phaedra.model.protocol.vo.Protocol;
 import eu.openanalytics.phaedra.ui.plate.chart.v2.data.WellDataProvider;
+import eu.openanalytics.phaedra.ui.plate.chart.v2.grouping.AnnotationGroupingStrategy;
 import eu.openanalytics.phaedra.ui.plate.chart.v2.grouping.ClassificationGroupingStrategy;
 import eu.openanalytics.phaedra.ui.plate.chart.v2.grouping.CompConcGroupingStrategy;
 import eu.openanalytics.phaedra.ui.plate.chart.v2.grouping.CompGroupingStrategy;
@@ -76,6 +77,7 @@ public abstract class WellView extends JEPView<Plate, Well> {
 			add(new ExperimentGroupingStrategy());
 			add(new PlateGroupingStrategy());
 			add(new ClassificationGroupingStrategy());
+			add(new AnnotationGroupingStrategy());
 			add(new WellColumnGroupingStrategy());
 			add(new WellRowGroupingStrategy());
 			add(new WellStatusGroupingStrategy());
@@ -186,7 +188,7 @@ public abstract class WellView extends JEPView<Plate, Well> {
 	
 	@Override
 	public BaseLegendView<Plate, Well> createLegendView(Composite composite, List<AbstractChartLayer<Plate, Well>> layers) {
-		ClassificationLegendView<Plate, Well> legend = new ClassificationLegendView<Plate, Well>(composite, layers, groupingStrategies);
+		FeatureLegendView<Plate, Well> legend = new FeatureLegendView<Plate, Well>(composite, layers, groupingStrategies);
 		getItemSelectionChangedObservable().addObserver(legend.getItemSelectionChangedObservable());
 		return legend;
 	}

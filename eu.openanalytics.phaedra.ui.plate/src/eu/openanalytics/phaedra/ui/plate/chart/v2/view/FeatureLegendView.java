@@ -28,20 +28,24 @@ import eu.openanalytics.phaedra.base.ui.charting.v2.view.BaseLegendView;
 import eu.openanalytics.phaedra.base.ui.util.misc.CustomComboBoxCellEditor;
 import eu.openanalytics.phaedra.model.plate.util.PlateUtils;
 import eu.openanalytics.phaedra.model.protocol.vo.ProtocolClass;
+import eu.openanalytics.phaedra.ui.plate.chart.v2.grouping.AbstractAnnotationGroupingStrategy;
 import eu.openanalytics.phaedra.ui.plate.chart.v2.grouping.AbstractClassificationGroupingStrategy;
+import eu.openanalytics.phaedra.ui.plate.chart.v2.grouping.AbstractFeatureGroupingStrategy;
 
-public class ClassificationLegendView<ENTITY, ITEM> extends BaseLegendView<ENTITY, ITEM> {
+public class FeatureLegendView<ENTITY, ITEM> extends BaseLegendView<ENTITY, ITEM> {
 
 	public static final String CLASSIFICATION = "Classification";
+	public static final String ANNOTATION = "Annotation";
+	
 
-	private String[] CLASSIFICATION_COLUMNS = new String[] { NAME, SIZE, OPACITY, GROUPING, CLASSIFICATION,
+	private String[] COLUMNS = new String[] { NAME, SIZE, OPACITY, GROUPING, "Custom",
 			NUMBER_AVAILABLE_POINTS, NUMBER_SELECTED_POINTS, NUMBER_VISIBLE_POINTS, SELECTED_FEATURES, ACTIONS };
-
-	private CustomComboBoxCellEditor classificationCellEditor;
+	
+	private CustomComboBoxCellEditor customCellEditor;
 	private ProtocolClass pClass;
-	private AbstractClassificationGroupingStrategy<ENTITY, ITEM, ?> strategy;
+	private AbstractFeatureGroupingStrategy<ENTITY, ITEM, ?> strategy;
 
-	public ClassificationLegendView(Composite parent, List<AbstractChartLayer<ENTITY, ITEM>> chartLayers,
+	public FeatureLegendView(Composite parent, List<AbstractChartLayer<ENTITY, ITEM>> chartLayers,
 			List<IGroupingStrategy<ENTITY, ITEM>> groupingStrategies) {
 
 		super(parent, chartLayers, groupingStrategies);
@@ -50,45 +54,54 @@ public class ClassificationLegendView<ENTITY, ITEM> extends BaseLegendView<ENTIT
 	@SuppressWarnings("unchecked")
 	@Override
 	public void addSpecificColumns() {
-		classificationCellEditor = new CustomComboBoxCellEditor(getLegendViewer().getTree(), new String[] { "" });
+		customCellEditor = new CustomComboBoxCellEditor(getLegendViewer().getTree(), new String[] { "" });
 
 		// Classification column, only visible when grouping by classification
-		final TreeViewerColumn classificationCol = new TreeViewerColumn(getLegendViewer(), SWT.LEFT);
-		classificationCol.getColumn().setWidth(0);
-		classificationCol.getColumn().setResizable(false);
-		classificationCol.getColumn().setText(CLASSIFICATION);
-		classificationCol.setEditingSupport(getClassificationEditingSupport());
+		final TreeViewerColumn customCol = new TreeViewerColumn(getLegendViewer(), SWT.LEFT);
+		customCol.getColumn().setWidth(0);
+		customCol.getColumn().setResizable(false);
 
 		getLayerGroupingChangedObservable().addObserver((observable, arg) -> {
 			AbstractChartLayer<ENTITY, ITEM> layer = (AbstractChartLayer<ENTITY, ITEM>) arg;
 			IDataProvider<ENTITY, ITEM> dataProvider = layer.getDataProvider();
 			if (dataProvider.getActiveGroupingStrategy() instanceof AbstractClassificationGroupingStrategy) {
-				if (strategy != null) return;
 				strategy = (AbstractClassificationGroupingStrategy<ENTITY, ITEM, ?>) dataProvider.getActiveGroupingStrategy();
-				classificationCol.getColumn().setWidth(100);
-				classificationCol.getColumn().setResizable(true);
-				classificationCellEditor.setItems(strategy.getClassificationLabels(dataProvider));
+				customCol.getColumn().setWidth(100);
+				customCol.getColumn().setResizable(true);
+				customCol.getColumn().setText(CLASSIFICATION);
+				customCol.setEditingSupport(getCustomEditingSupport());
+				customCellEditor.setItems(((AbstractClassificationGroupingStrategy) strategy).getClassificationLabels(dataProvider));
+			} else if (dataProvider.getActiveGroupingStrategy() instanceof AbstractAnnotationGroupingStrategy) {
+				strategy = (AbstractAnnotationGroupingStrategy<ENTITY, ITEM, ?>) dataProvider.getActiveGroupingStrategy();
+				customCol.getColumn().setWidth(100);
+				customCol.getColumn().setResizable(true);
+				customCol.getColumn().setText(ANNOTATION);
+				customCol.setEditingSupport(getCustomEditingSupport());
+				customCellEditor.setItems(((AbstractAnnotationGroupingStrategy) strategy).getAnnotationLabels(dataProvider));
 			} else {
 				strategy = null;
-				classificationCol.getColumn().setWidth(0);
-				classificationCol.getColumn().setResizable(false);
+				customCol.getColumn().setWidth(0);
+				customCol.getColumn().setResizable(false);
 			}
 		});
 	}
 
-	private EditingSupport getClassificationEditingSupport() {
+	private EditingSupport getCustomEditingSupport() {
 		return new EditingSupport(getLegendViewer()) {
 			@SuppressWarnings("unchecked")
 			@Override
 			protected void setValue(Object element, Object value) {
 				if (strategy == null) return;
 				if (!(element instanceof AbstractLegend) || value == null) return;
-				String[] items = classificationCellEditor.getItems();
+				String[] items = customCellEditor.getItems();
 				Integer index = Integer.valueOf(String.valueOf(value));
 				if (items.length == 0 || index < 0 || index >= items.length) return;
 				String f = items[index];
 				AbstractLegend<ENTITY, ITEM> legend = (AbstractLegend<ENTITY, ITEM>) element;
-				strategy.setClassificationFeature(f, legend.getDataProvider());
+				if (strategy instanceof AbstractClassificationGroupingStrategy)
+					((AbstractClassificationGroupingStrategy)strategy).setSelectedFeature(f, legend.getDataProvider());
+				else if (strategy instanceof AbstractAnnotationGroupingStrategy)
+					((AbstractAnnotationGroupingStrategy)strategy).setSelectedFeature(f, legend.getDataProvider());
 				getLayerGroupingChangedObservable().valueChanged(legend.getLayer());
 			}
 
@@ -96,8 +109,8 @@ public class ClassificationLegendView<ENTITY, ITEM> extends BaseLegendView<ENTIT
 			protected Object getValue(Object element) {
 				if (strategy == null) return null;
 				if (!(element instanceof AbstractLegend)) return null;
-				String selectedFeature = strategy.getClassificationFeature();
-				String[] currentItems = classificationCellEditor.getItems();
+				String selectedFeature = strategy.getSelectedFeature();
+				String[] currentItems = customCellEditor.getItems();
 				for (int i = 0; i < currentItems.length; i++) {
 					if (currentItems[i].equals(selectedFeature)) return i;
 				}
@@ -106,14 +119,15 @@ public class ClassificationLegendView<ENTITY, ITEM> extends BaseLegendView<ENTIT
 
 			@Override
 			protected CellEditor getCellEditor(Object element) {
-				return classificationCellEditor;
+				return customCellEditor;
 			}
 
 			@Override
 			protected boolean canEdit(Object element) {
 				if (element instanceof AbstractLegend) {
 					AbstractLegend<?, ?> legend = (AbstractLegend<?, ?>) element;
-					return legend.getDataProvider().getActiveGroupingStrategy() instanceof AbstractClassificationGroupingStrategy;
+					if (legend.getDataProvider().getActiveGroupingStrategy() instanceof AbstractFeatureGroupingStrategy)
+						return true;
 				}
 				return false;
 			}
@@ -122,7 +136,7 @@ public class ClassificationLegendView<ENTITY, ITEM> extends BaseLegendView<ENTIT
 
 	@Override
 	public String getColumnName(int columnIndex) {
-		return CLASSIFICATION_COLUMNS[columnIndex];
+		return COLUMNS[columnIndex];
 	}
 
 	public Observer getItemSelectionChangedObservable() {
@@ -135,13 +149,26 @@ public class ClassificationLegendView<ENTITY, ITEM> extends BaseLegendView<ENTIT
 			if (!(object instanceof PlatformObject)) return;
 			ProtocolClass newPClass = PlateUtils.getProtocolClass((PlatformObject) object);
 			if (newPClass.equals(pClass)) return;
-			strategy.setClassificationFeature(null);
-			for (AbstractChartLayer<ENTITY, ITEM> layer : getChartLayers()) {
-				if (!layer.isDataLayer()) continue;
-				if (layer.getDataProvider().getActiveGroupingStrategy() == strategy) {
-					classificationCellEditor.setItems(strategy.getClassificationLabels(layer.getDataProvider()));
-				}
+			if (strategy instanceof AbstractClassificationGroupingStrategy) {
+				AbstractClassificationGroupingStrategy<ENTITY,ITEM,?> classificationStrategy = (AbstractClassificationGroupingStrategy) strategy;
+				strategy.setSelectedFeature(null);
+				for (AbstractChartLayer<ENTITY, ITEM> layer : getChartLayers()) {
+					if (!layer.isDataLayer()) continue;
+					if (layer.getDataProvider().getActiveGroupingStrategy() == strategy) {
+						customCellEditor.setItems(classificationStrategy.getClassificationLabels(layer.getDataProvider()));
+					}
+				}	
+			} else if (strategy instanceof AbstractAnnotationGroupingStrategy) {
+				AbstractAnnotationGroupingStrategy<ENTITY,ITEM,?> annotationStrategy = (AbstractAnnotationGroupingStrategy) strategy;
+				strategy.setSelectedFeature(null);
+				for (AbstractChartLayer<ENTITY, ITEM> layer : getChartLayers()) {
+					if (!layer.isDataLayer()) continue;
+					if (layer.getDataProvider().getActiveGroupingStrategy() == strategy) {
+						customCellEditor.setItems(annotationStrategy.getAnnotationLabels(layer.getDataProvider()));
+					}
+				}	
 			}
+			
 		};
 	}
 

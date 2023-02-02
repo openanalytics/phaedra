@@ -11,7 +11,6 @@ import java.util.Map.Entry;
 
 import eu.openanalytics.phaedra.base.ui.charting.v2.chart.ChartSettings;
 import eu.openanalytics.phaedra.base.ui.charting.v2.data.IDataProvider;
-import eu.openanalytics.phaedra.base.ui.charting.v2.grouping.DefaultGroupingStrategy;
 import eu.openanalytics.phaedra.base.ui.charting.v2.grouping.DefaultStyleProvider;
 import eu.openanalytics.phaedra.base.ui.charting.v2.util.AWTShapeConverter;
 import eu.openanalytics.phaedra.base.ui.util.misc.PlotShape;
@@ -26,7 +25,7 @@ import uk.ac.starlink.ttools.plot.MarkStyle;
 import uk.ac.starlink.ttools.plot.Style;
 
 public abstract class AbstractClassificationGroupingStrategy<ENTITY, ITEM, FEATURE extends IFeature>
-extends DefaultGroupingStrategy<ENTITY, ITEM> {
+extends AbstractFeatureGroupingStrategy<ENTITY, ITEM, FEATURE> {
 
 	protected static final String UNMATCHED = "Unmatched";
 
@@ -171,16 +170,16 @@ extends DefaultGroupingStrategy<ENTITY, ITEM> {
 		return CollectionUtils.transformToStringArray(classificationFeatures, ProtocolUtils.FEATURE_NAMES);
 	}
 
-	public String getClassificationFeature() {
-		if (classificationFeature == null) return "";
-		return classificationFeature.getName();
-	}
+//	public String getClassificationFeature() {
+//		if (classificationFeature == null) return "";
+//		return classificationFeature.getName();
+//	}
+//
+//	public void setClassificationFeature(FEATURE classificationFeature) {
+//		this.classificationFeature = classificationFeature;
+//	}
 
-	public void setClassificationFeature(FEATURE classificationFeature) {
-		this.classificationFeature = classificationFeature;
-	}
-
-	public void setClassificationFeature(String classificationLabel, IDataProvider<ENTITY, ITEM> dataProvider) {
+	public void setSelectedFeature(String classificationLabel, IDataProvider<ENTITY, ITEM> dataProvider) {
 		List<FEATURE> features = getClassificationFeatures(dataProvider);
 		for (FEATURE f : features) {
 			if (f.getName().equals(classificationLabel)) {
