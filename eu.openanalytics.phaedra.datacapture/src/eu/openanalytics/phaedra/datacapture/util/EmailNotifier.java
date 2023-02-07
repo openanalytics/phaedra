@@ -36,8 +36,13 @@ public class EmailNotifier implements IDataCaptureLogListener {
 	private static final String PROTOCOL_LIST_PREFIX = "subscribers.protocol.";
 	private static final String EMAIL_TEMPLATE_PATH = "email-templates/";
 	
+	private final static String EMAIL_NOTIF_ENABLED = "datacapture.email.notification";
+	
 	@Override
 	public void logEvent(DataCaptureLogItem item) {
+		boolean emailEnabled = Boolean.parseBoolean(System.getProperty(EMAIL_NOTIF_ENABLED, "true"));
+		if (!emailEnabled) return;
+		
 		if (item.severity == LogItemSeverity.Completed && item.reading == null) notifyCaptureComplete(item);
 		if (item.severity == LogItemSeverity.Error) notifyError(item);
 	}
