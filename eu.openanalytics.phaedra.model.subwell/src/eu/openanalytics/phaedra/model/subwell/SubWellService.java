@@ -51,9 +51,10 @@ public class SubWellService  {
 	private SubWellService() {
 		// Hidden constructor.
 		
-		primaryDataSourceType = "hdf5";
 		IEnvironment env = Screening.getEnvironment();
-		if (Boolean.valueOf(env.getConfig().getValue(env.getName(), "db", "subwelldata"))) primaryDataSourceType = "db";
+		primaryDataSourceType = "hdf5";
+		if (Boolean.valueOf(env.getConfig().getValue(env.getName(), "fs", "subwelldata"))) primaryDataSourceType = "s3";
+		else if (Boolean.valueOf(env.getConfig().getValue(env.getName(), "db", "subwelldata"))) primaryDataSourceType = "db";
 		
 		dataSources = new HashMap<>();
 		ISubWellDataSource primaryDataSource = DataSourceFactory.loadDataSource(primaryDataSourceType);
