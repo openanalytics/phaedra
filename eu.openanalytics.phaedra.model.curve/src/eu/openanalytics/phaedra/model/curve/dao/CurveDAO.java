@@ -11,10 +11,12 @@ import java.sql.Timestamp;
 import java.sql.Types;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 
 import javax.persistence.PersistenceException;
 
+import eu.openanalytics.phaedra.base.datatype.description.StringValueDescription;
 import eu.openanalytics.phaedra.base.db.JDBCUtils;
 import eu.openanalytics.phaedra.base.environment.Screening;
 import eu.openanalytics.phaedra.base.util.misc.StringUtils;
@@ -356,7 +358,8 @@ public class CurveDAO {
 
 			String name = (String) row[1];
 			Definition def = CurveParameter.find(outputParameterDefs, name);
-			if (def == null) continue;
+			if (def == null) 
+				def = new Definition(new StringValueDescription(name, Curve.class));
 			
 			double numericValue = row[2] == null ? Double.NaN : (Double) row[2];
 			String stringValue = (String) row[3];
@@ -367,14 +370,18 @@ public class CurveDAO {
 		}
 		
 		// Sort the properties as they are defined in the model.
-		Value[] orderedValues = new Value[outputParameterDefs.size()];
-		for (int i = 0; i < orderedValues.length; i++) {
-			Definition def = outputParameterDefs.get(i);
-			orderedValues[i] = properties.stream()
-					.filter(v -> v.definition == def).findAny()
-					.orElse(new Value(def, null, Double.NaN, null));
-		}
+//		Value[] orderedValues = new Value[properties.size()];
+//		for (int i = 0; i < orderedValues.length; i++) {
+//			Definition def = outputParameterDefs.get(i);
+//			orderedValues[i] = properties.stream()
+//					.filter(v -> v.definition == def).findAny()
+//					.orElse(new Value(def, null, Double.NaN, null));
+//		}
 		
+		
+		Value[] orderedValues = properties.stream()
+				.sorted(Comparator.comparing(v -> v.definition.getName()))
+				.toArray(CurveParameter.Value[]::new);
 		curve.setOutputParameters(orderedValues);
 	}
 	
