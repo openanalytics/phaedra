@@ -1,11 +1,13 @@
 package eu.openanalytics.phaedra.model.subwell;
 
 import java.io.IOException;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 import org.eclipse.core.runtime.IProgressMonitor;
@@ -19,6 +21,7 @@ import eu.openanalytics.phaedra.model.plate.PlateService;
 import eu.openanalytics.phaedra.model.plate.util.PlateUtils;
 import eu.openanalytics.phaedra.model.plate.vo.Plate;
 import eu.openanalytics.phaedra.model.plate.vo.Well;
+import eu.openanalytics.phaedra.model.protocol.ProtocolService;
 import eu.openanalytics.phaedra.model.protocol.util.ProtocolUtils;
 import eu.openanalytics.phaedra.model.protocol.vo.ProtocolClass;
 import eu.openanalytics.phaedra.model.protocol.vo.SubWellFeature;
@@ -199,13 +202,27 @@ public class SubWellService  {
 	 */
 	public int getNumberOfCells(Well well) {
 		ProtocolClass pClass = ProtocolUtils.getProtocolClass(well);
+		
+		Predicate<SubWellFeature> hasCachedData = f -> 
+			ProtocolService.streamableList(well.getPlate().getWells()).stream().anyMatch(w -> 
+				cache.isCached(w, f) && CollectionUtils.length(getData(w, f)) > 0);
+		
+		// First, try looking in the cached data.
 		for (SubWellFeature feature : pClass.getSubWellFeatures()) {
-			if (cache.isCached(well, feature)) {
-				int dataSize = CollectionUtils.length(getData(well, feature));
-				// This particular feature may not have any values. Use it only if it is not-empty.
-				if (dataSize > 0) return dataSize;
+			if (cache.isCached(well, feature) && hasCachedData.test(feature)) {
+				return CollectionUtils.length(getData(well, feature));
 			}
 		}
+		
+		// Then, try preloading features whole-plate and look in the resulting cached data.
+		for (SubWellFeature feature : pClass.getSubWellFeatures()) {
+			preloadData(well.getPlate().getWells(), Collections.singletonList(feature), null);
+			if (hasCachedData.test(feature)) {
+				return CollectionUtils.length(getData(well, feature));
+			}
+		}
+		
+		// Last resort: ask the data source for a count (may be expensive).
 		return getDataSource(well.getPlate()).getNrCells(well);
 	}
 
