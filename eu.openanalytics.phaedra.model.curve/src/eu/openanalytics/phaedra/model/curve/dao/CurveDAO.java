@@ -158,6 +158,68 @@ public class CurveDAO {
 		}
 	}
 	
+	public String getCurvePropertyByCurveAndName(Curve curve, String propertyName) {
+		String stringValue = "";
+		try (Connection conn = getConnection()) {
+			String queryString = "select " + StringUtils.createSeparatedString(CURVE_PROPERTY_COLUMNS, ",")
+					+ " from phaedra.hca_curve_property" + " where curve_id = " + curve.getId()
+					+ " and property_name = '" + propertyName + "'";
+			ResultSet rs = conn.createStatement().executeQuery(queryString);
+			Object[][] curveProperties = getPropertyValues(rs);
+			for (Object[] row : curveProperties) {
+				long curveId = ((Number) row[0]).longValue();
+				if (curveId != curve.getId())
+					continue;
+
+				String name = (String) row[1];
+				if (!propertyName.equalsIgnoreCase(name))
+					continue;
+
+				stringValue = (String) row[3];
+			}
+		} catch (SQLException e) {
+			throw new PersistenceException(e);
+		}
+
+		return stringValue;
+	}
+	
+	public void updateCurvePropertyByCurveAndName(Curve curve, String propertyName, String propertyValue) {
+		try (Connection conn = getConnection()) {
+			String queryString = "select " + StringUtils.createSeparatedString(CURVE_PROPERTY_COLUMNS, ",")
+					+ " from phaedra.hca_curve_property" + " where curve_id = " + curve.getId()
+					+ " and property_name = '" + propertyName + "'";
+			ResultSet rs = conn.createStatement().executeQuery(queryString);
+			Object[][] curveProperties = getPropertyValues(rs);
+
+			if (curveProperties == null || (curveProperties != null && curveProperties.length == 0)) {
+				String[] arr = new String[CURVE_PROPERTY_COLUMNS.length];
+				Arrays.fill(arr, "?");
+				try (PreparedStatement ps = conn.prepareStatement("insert into phaedra.hca_curve_property" + " ("
+						+ StringUtils.createSeparatedString(CURVE_PROPERTY_COLUMNS, ",") + " )" + " values ("
+						+ StringUtils.createSeparatedString(arr, ",") + ")")) {
+
+					ps.setLong(1, curve.getId());
+					ps.setString(2, propertyName);
+					ps.setNull(3, Types.DOUBLE);
+					ps.setString(4, propertyValue);
+					ps.setNull(5, Types.BINARY);
+
+					ps.execute();
+				}
+			} else {
+				String statement = "update phaedra.hca_curve_property set string_value = '" + propertyValue + "'"
+						+ " where curve_id = " + curve.getId() + " and property_name = '" + propertyName + "'";
+				try (PreparedStatement ps = conn.prepareStatement(statement)) {
+					ps.execute();
+				}
+			}
+			conn.commit();
+		} catch (SQLException e) {
+			throw new PersistenceException(e);
+		}
+	}
+	
 	/*
 	 * Non-public
 	 * **********
