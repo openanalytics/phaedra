@@ -176,7 +176,10 @@ public class CompoundContentProvider extends RichColumnAccessor<CompoundWithGrou
 					Curve curve = getCurve(c, feature);
 					if (curve == null) return null;
 					Value value = CurveParameter.find(curve.getOutputParameters(), param.name);
-					return CurveParameter.renderValue(value, curve, this.dataFormatSupport.get());
+					if (value != null)
+						return CurveParameter.renderValue(value, curve, this.dataFormatSupport.get());
+					else 
+						return CurveParameter.renderValue(new Value(param, null, Double.NaN, null), curve, this.dataFormatSupport.get());
 				});
 				spec.defaultHidden = !param.key;
 				columnSpecList.add(spec);
