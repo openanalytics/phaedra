@@ -1,6 +1,7 @@
 package eu.openanalytics.phaedra.base.r.rservi;
 
 import java.io.File;
+import java.nio.file.Paths;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -16,6 +17,7 @@ import org.eclipse.statet.rj.servi.RServi;
 import org.eclipse.ui.PlatformUI;
 
 import eu.openanalytics.phaedra.base.environment.prefs.Prefs;
+import eu.openanalytics.phaedra.base.imaging.util.IMConverter;
 import eu.openanalytics.phaedra.base.r.rservi.setup.RSetup;
 import eu.openanalytics.phaedra.base.r.rservi.setup.RSetupUtil;
 import eu.openanalytics.phaedra.base.util.misc.EclipseLog;
@@ -109,11 +111,12 @@ public class RService {
 			try {
 				Map<String,String> extraVars = new HashMap<String,String>();
 				
-				// Adjust PATH to include R binary path.
+				// Adjust PATH to include R binary path as well as ImageMagick.
 				String rHome = setup.getRHome();
 				String binPath = rHome+"/bin";	
 				if (ProcessUtils.isWindows()) binPath += (setup.getOSArch().contains("64") ? "/x64" : "/i386");
-				String rNodePath = binPath + File.pathSeparator + System.getenv("PATH");
+				String imageMagickPath = Paths.get(IMConverter.getConvertExecutablePath()).getParent().toFile().getAbsolutePath();
+				String rNodePath = binPath + File.pathSeparator + imageMagickPath + File.pathSeparator + System.getenv("PATH");
 				extraVars.put("PATH", rNodePath);
 				
 				// Add R_LIBS_USER referring to all known lib paths.
