@@ -1,7 +1,10 @@
 package eu.openanalytics.phaedra.model.subwell.data;
 
+import java.io.BufferedOutputStream;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.ObjectInputStream;
@@ -13,6 +16,10 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Map.Entry;
+import java.util.zip.CRC32;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 import com.amazonaws.services.s3.AmazonS3;
 import com.amazonaws.services.s3.transfer.TransferManager;
@@ -21,6 +28,7 @@ import com.amazonaws.services.s3.transfer.TransferManagerBuilder;
 import eu.openanalytics.phaedra.base.environment.Screening;
 import eu.openanalytics.phaedra.base.fs.FSInterface;
 import eu.openanalytics.phaedra.base.fs.SecureFileServer;
+import eu.openanalytics.phaedra.base.util.io.FileUtils;
 import eu.openanalytics.phaedra.base.util.reflect.ReflectionUtils;
 
 public class S3DataSourceDAO {
@@ -120,9 +128,51 @@ public class S3DataSourceDAO {
 		return data;
 	}
 	
+	public void writeMultiWellArray(long measId, String column, Map<Integer, float[]> data) throws IOException {
+		if (data == null || data.isEmpty()) return;
+		
+		File tempFile = new File(FileUtils.generateTempFolder(true) + "/data.zip");
+		
+		try (BufferedOutputStream bos = new BufferedOutputStream(new FileOutputStream(tempFile))) {
+			ZipOutputStream zipStream = new ZipOutputStream(bos);
+			zipStream.setMethod(ZipOutputStream.STORED);
+			writeDataToZip(data, zipStream);
+			zipStream.close();
+		}
+		
+		String path = String.format("subwelldata/%d/%s.zip", measId, column);
+		Screening.getEnvironment().getFileServer().putContents(path, tempFile);
+		FileUtils.deleteRecursive(tempFile);
+	}
 	
+	private void writeDataToZip(Map<Integer, float[]> data, ZipOutputStream zipStream) throws IOException {
+		for (Entry<Integer, float[]> dataset: data.entrySet()) {
+			byte[] serializedData = serializeObject(dataset.getValue());
+			
+			ZipEntry entry = new ZipEntry(String.format("%d.bin", dataset.getKey()));
+			entry.setSize(serializedData.length);
+			entry.setCompressedSize(serializedData.length);
+			entry.setCrc(calculateCRC(new ByteArrayInputStream(serializedData)));
+			
+			zipStream.putNextEntry(entry);
+			zipStream.write(serializedData);
+			zipStream.closeEntry();
+		}
+	}
 	
-	
+	private long calculateCRC(InputStream input) throws IOException {
+		byte[] readBuffer = new byte[4096];
+		CRC32 checksumCalculator = new CRC32();
+        try {
+            int n;
+            while ((n = input.read(readBuffer)) > 0) {
+                checksumCalculator.update(readBuffer, 0, n);
+            }
+        } finally {
+            if (input != null) input.close();
+        }
+        return checksumCalculator.getValue();
+	}	
 	
 //	public String[] listMeasObjects(long measId, String prefix) throws IOException {
 //		String s3Prefix = makeS3Key(measId, prefix);

@@ -76,7 +76,7 @@ private static ImageRenderService instance = new ImageRenderService();
 	private Collection<IPropertyChangeListener> propertyListeners;
 	
 	private ImageRenderService() {
-		imageChannelPool = new ImageChannelPool(5, 300000L);
+		imageChannelPool = new ImageChannelPool(10, 300000L);
 		decoderPool = new DecoderPool(300000L);
 		renderExecutor = Executors.newFixedThreadPool(10);
 		imageCache = CacheService.getInstance().createCache("ImageCache");
@@ -495,7 +495,7 @@ private static ImageRenderService instance = new ImageRenderService();
 			int imageChannels = pClass.getImageSettings().getImageChannels().size();
 			int codestream = imageNr * imageChannels + compNr;
 			accessor = new CodeStreamAccessor();
-			accessor.init(new PooledByteSource(well.getPlate()), csIndex.getOffset(codestream), (int) csIndex.getSize(codestream), 0.1f);
+			accessor.init(new PooledByteSource(well.getPlate()), csIndex.getOffset(codestream), (int) csIndex.getSize(codestream));
 			codestreamCache.put(key, accessor);
 		}
 		return accessor;

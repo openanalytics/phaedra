@@ -84,38 +84,35 @@ public class S3DataSource implements ISubWellDataSource {
 
 	@Override
 	public void updateData(Map<SubWellFeature, Map<Well, Object>> data) {
-		throw new UnsupportedOperationException("updateData is not implemented for S3");
-//		for (SubWellFeature feature: data.keySet()) {
-//			Map<Well, Object> dataForFeature = data.get(feature);
-//			for (Well well: dataForFeature.keySet()) {
-//				Object dataToSave = dataForFeature.get(well);
-//				if (dataToSave == null) continue;
-//				
-//				long measId = well.getPlate().getId();
-//				String key = makeKey(well, feature);
-//				try {
-//					dao.putMeasObject(measId, key, dataToSave);
-//				} catch (IOException e) {
-//					throw new RuntimeException(
-//							String.format("Failed to store subwell data for measurement %d, key %s", measId, key), e);
-//				}
-//			}
-//		}
+		long plateCount = data.values().stream().flatMap(m -> m.keySet().stream()).map(w -> w.getPlate()).distinct().count();
+		if (plateCount > 1) throw new IllegalArgumentException("Cannot update subwell data for multiple plates at once");
+
+		data.keySet().parallelStream().forEach(f -> {
+			long measId = 0;
+			String column = f.getName();
+
+			try {
+				// Start off the existing data, updating it where needed.
+				Map<Integer, float[]> dataMap = dao.readMultiWellArray(measId, column);
+				
+				for (Well well: data.get(f).keySet()) {
+					measId = well.getPlate().getId();
+					int wellNr = PlateUtils.getWellNr(well);
+					float[] dataForWell = (float[]) data.get(f).get(well);
+					dataMap.put(wellNr, dataForWell);
+				}
+			
+				dao.writeMultiWellArray(measId, column, dataMap);
+			} catch (IOException e) {
+				throw new RuntimeException(
+						String.format("Failed to write subwell data for measurement %d, column %s", measId, column), e);
+			}
+		});
 	}
 
 	@Override
 	public void cloneData(Plate from, Plate to) {
-		throw new UnsupportedOperationException("updateData is not implemented for S3");
-//		try {
-//			String[] keys = dao.listMeasObjects(from.getId(), PREFIX_SW_DATA);
-//			for (String key: keys) {
-//				Object data = dao.getMeasObject(from.getId(), key);
-//				dao.putMeasObject(to.getId(), key, data);
-//			}
-//		} catch (IOException e) {
-//			throw new RuntimeException(
-//					String.format("Failed to clone subwell data from measurement %d", from.getId()), e);
-//		}
+		throw new UnsupportedOperationException("cloneData is not implemented for S3");
 	}
 	
 	@Override

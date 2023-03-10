@@ -3,6 +3,7 @@ package eu.openanalytics.phaedra.base.imaging.util;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.net.URL;
+import java.util.Arrays;
 
 import org.eclipse.core.runtime.FileLocator;
 import org.eclipse.core.runtime.Path;
@@ -19,7 +20,8 @@ public class IMConverter {
 	private static void initialize() throws IOException {
 		if (ProcessUtils.isWindows()) {
 			String tempDir = FileUtils.generateTempFolder(true);
-			String[] requiredFiles = { "os/win32/x86_64/convert.exe", "os/win32/x86_64/vcomp100.dll" };
+			String[] requiredFiles = { "vcomp100.dll", "convert.exe", "identify.exe", "magick.exe", "mime.xml" };
+			requiredFiles = Arrays.stream(requiredFiles).map(f -> "os/win32/x86_64/" + f).toArray(i -> new String[i]);
 			copyFiles(requiredFiles, tempDir);
 			executable = tempDir + "/convert.exe";
 		} else if (ProcessUtils.isMac()) {
@@ -43,6 +45,11 @@ public class IMConverter {
 			String fullDestination = destination + "/" + FileUtils.getName(file);
 			StreamUtils.copyAndClose(url.openStream(), new FileOutputStream(fullDestination));
 		}
+	}
+	
+	public static String getConvertExecutablePath() throws IOException {
+		if (executable == null) initialize();
+		return executable;
 	}
 	
 	public static void convert(String input, String args, String output) throws IOException {

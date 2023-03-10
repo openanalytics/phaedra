@@ -15,7 +15,6 @@ import org.eclipse.jface.viewers.TreeViewer;
 import org.eclipse.jface.viewers.Viewer;
 import org.eclipse.swt.graphics.Image;
 import org.eclipse.swt.widgets.Composite;
-import org.eclipse.ui.PartInitException;
 import org.eclipse.ui.PlatformUI;
 import org.eclipse.ui.part.ViewPart;
 
@@ -63,16 +62,16 @@ public class PlateTemplateBrowser extends ViewPart {
 				Object selectedItem = sel.getFirstElement();
 				if (selectedItem instanceof PlateTemplate) {
 					PlateTemplateEditorInput input = new PlateTemplateEditorInput();
-					PlateTemplate template = (PlateTemplate)selectedItem;
+					PlateTemplate template = (PlateTemplate) selectedItem;
 					try {
+						// Load the template fully before opening it.
+						template = PlateDefinitionService.getInstance().getTemplateManager().getTemplate(template.getId());
 						// In the editor, use a clone instead of the original
 						// If the user aborts the editing, the clone will be
 						// thrown away.
 						input.setPlateTemplate(template.clone());
 						getSite().getPage().openEditor(input, PlateTemplateEditor.class.getName());
-					} catch (PartInitException e) {
-						// Do nothing.
-					} catch (CloneNotSupportedException e) {
+					} catch (Exception e) {
 						e.printStackTrace();
 					}
 				} else {
@@ -111,9 +110,15 @@ public class PlateTemplateBrowser extends ViewPart {
 				if (parentElement instanceof ProtocolClass) {
 					ProtocolClass protocolClass = (ProtocolClass)parentElement;
 					try {
-						List<PlateTemplate> templates =
-								PlateDefinitionService.getInstance().getTemplateManager().getTemplates(protocolClass.getId());
-						PlateTemplate[] array = CollectionUtils.listToArray(templates);
+						List<String> ids = PlateDefinitionService.getInstance().getTemplateManager().getTemplateIds(protocolClass.getId());
+						// Loading all templates for a protocol class is too slow. Load only the IDs here.
+//						List<PlateTemplate> templates = PlateDefinitionService.getInstance().getTemplateManager().getTemplates(protocolClass.getId());
+//						PlateTemplate[] array = CollectionUtils.listToArray(templates);
+						PlateTemplate[] array = ids.stream().sorted().map(id -> {
+							PlateTemplate t = new PlateTemplate();
+							t.setId(id);
+							return t;
+						}).toArray(i -> new PlateTemplate[i]);
 						return array == null ? new PlateTemplate[0] : array;
 					} catch (IOException e) {}
 				}

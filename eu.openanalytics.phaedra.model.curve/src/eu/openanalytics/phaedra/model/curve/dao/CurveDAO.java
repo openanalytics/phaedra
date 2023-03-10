@@ -11,10 +11,12 @@ import java.sql.Timestamp;
 import java.sql.Types;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 
 import javax.persistence.PersistenceException;
 
+import eu.openanalytics.phaedra.base.datatype.description.StringValueDescription;
 import eu.openanalytics.phaedra.base.db.JDBCUtils;
 import eu.openanalytics.phaedra.base.environment.Screening;
 import eu.openanalytics.phaedra.base.util.misc.StringUtils;
@@ -153,6 +155,68 @@ public class CurveDAO {
 			throw new PersistenceException(e);
 		} finally {
 			if (stmt != null) try { stmt.close(); } catch (SQLException e) {}
+		}
+	}
+	
+	public String getCurvePropertyByCurveAndName(Curve curve, String propertyName) {
+		String stringValue = "";
+		try (Connection conn = getConnection()) {
+			String queryString = "select " + StringUtils.createSeparatedString(CURVE_PROPERTY_COLUMNS, ",")
+					+ " from phaedra.hca_curve_property" + " where curve_id = " + curve.getId()
+					+ " and property_name = '" + propertyName + "'";
+			ResultSet rs = conn.createStatement().executeQuery(queryString);
+			Object[][] curveProperties = getPropertyValues(rs);
+			for (Object[] row : curveProperties) {
+				long curveId = ((Number) row[0]).longValue();
+				if (curveId != curve.getId())
+					continue;
+
+				String name = (String) row[1];
+				if (!propertyName.equalsIgnoreCase(name))
+					continue;
+
+				stringValue = (String) row[3];
+			}
+		} catch (SQLException e) {
+			throw new PersistenceException(e);
+		}
+
+		return stringValue;
+	}
+	
+	public void updateCurvePropertyByCurveAndName(Curve curve, String propertyName, String propertyValue) {
+		try (Connection conn = getConnection()) {
+			String queryString = "select " + StringUtils.createSeparatedString(CURVE_PROPERTY_COLUMNS, ",")
+					+ " from phaedra.hca_curve_property" + " where curve_id = " + curve.getId()
+					+ " and property_name = '" + propertyName + "'";
+			ResultSet rs = conn.createStatement().executeQuery(queryString);
+			Object[][] curveProperties = getPropertyValues(rs);
+
+			if (curveProperties == null || (curveProperties != null && curveProperties.length == 0)) {
+				String[] arr = new String[CURVE_PROPERTY_COLUMNS.length];
+				Arrays.fill(arr, "?");
+				try (PreparedStatement ps = conn.prepareStatement("insert into phaedra.hca_curve_property" + " ("
+						+ StringUtils.createSeparatedString(CURVE_PROPERTY_COLUMNS, ",") + " )" + " values ("
+						+ StringUtils.createSeparatedString(arr, ",") + ")")) {
+
+					ps.setLong(1, curve.getId());
+					ps.setString(2, propertyName);
+					ps.setNull(3, Types.DOUBLE);
+					ps.setString(4, propertyValue);
+					ps.setNull(5, Types.BINARY);
+
+					ps.execute();
+				}
+			} else {
+				String statement = "update phaedra.hca_curve_property set string_value = '" + propertyValue + "'"
+						+ " where curve_id = " + curve.getId() + " and property_name = '" + propertyName + "'";
+				try (PreparedStatement ps = conn.prepareStatement(statement)) {
+					ps.execute();
+				}
+			}
+			conn.commit();
+		} catch (SQLException e) {
+			throw new PersistenceException(e);
 		}
 	}
 	
@@ -356,7 +420,8 @@ public class CurveDAO {
 
 			String name = (String) row[1];
 			Definition def = CurveParameter.find(outputParameterDefs, name);
-			if (def == null) continue;
+			if (def == null) 
+				def = new Definition(new StringValueDescription(name, Curve.class));
 			
 			double numericValue = row[2] == null ? Double.NaN : (Double) row[2];
 			String stringValue = (String) row[3];
@@ -367,14 +432,18 @@ public class CurveDAO {
 		}
 		
 		// Sort the properties as they are defined in the model.
-		Value[] orderedValues = new Value[outputParameterDefs.size()];
-		for (int i = 0; i < orderedValues.length; i++) {
-			Definition def = outputParameterDefs.get(i);
-			orderedValues[i] = properties.stream()
-					.filter(v -> v.definition == def).findAny()
-					.orElse(new Value(def, null, Double.NaN, null));
-		}
+//		Value[] orderedValues = new Value[properties.size()];
+//		for (int i = 0; i < orderedValues.length; i++) {
+//			Definition def = outputParameterDefs.get(i);
+//			orderedValues[i] = properties.stream()
+//					.filter(v -> v.definition == def).findAny()
+//					.orElse(new Value(def, null, Double.NaN, null));
+//		}
 		
+		
+		Value[] orderedValues = properties.stream()
+				.sorted(Comparator.comparing(v -> v.definition.getName()))
+				.toArray(CurveParameter.Value[]::new);
 		curve.setOutputParameters(orderedValues);
 	}
 	

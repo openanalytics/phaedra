@@ -29,6 +29,7 @@ Require-Bundle: org.eclipse.core.runtime,
 Bundle-RequiredExecutionEnvironment: JavaSE-1.8
 Bundle-ActivationPolicy: lazy
 Export-Package: eu.openanalytics.phaedra.model.curve,
+ eu.openanalytics.phaedra.model.curve.dao,
  eu.openanalytics.phaedra.model.curve.render,
  eu.openanalytics.phaedra.model.curve.search,
  eu.openanalytics.phaedra.model.curve.util,

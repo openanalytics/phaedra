@@ -47,7 +47,7 @@ import eu.openanalytics.phaedra.model.protocol.vo.Protocol;
 import eu.openanalytics.phaedra.model.protocol.vo.SubWellFeature;
 import eu.openanalytics.phaedra.model.subwell.SubWellSelection;
 import eu.openanalytics.phaedra.model.subwell.util.SubWellUtils;
-import eu.openanalytics.phaedra.ui.plate.chart.v2.view.ClassificationLegendView;
+import eu.openanalytics.phaedra.ui.plate.chart.v2.view.FeatureLegendView;
 import eu.openanalytics.phaedra.ui.plate.chart.v2.view.JEPView;
 import eu.openanalytics.phaedra.ui.plate.classification.BaseClassificationSupport;
 import eu.openanalytics.phaedra.ui.subwell.SubWellClassificationSupport;
@@ -167,7 +167,7 @@ public abstract class SubWellView extends JEPView<Well, Well> {
 
 	@Override
 	public BaseLegendView<Well, Well> createLegendView(Composite composite, List<AbstractChartLayer<Well, Well>> layers) {
-		ClassificationLegendView<Well, Well> legend = new ClassificationLegendView<Well, Well>(composite, layers, groupingStrategies);
+		FeatureLegendView<Well, Well> legend = new FeatureLegendView<Well, Well>(composite, layers, groupingStrategies);
 		getItemSelectionChangedObservable().addObserver(legend.getItemSelectionChangedObservable());
 		return legend;
 	}

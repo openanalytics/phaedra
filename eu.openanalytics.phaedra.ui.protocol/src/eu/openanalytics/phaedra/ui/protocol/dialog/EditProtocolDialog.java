@@ -3,7 +3,6 @@ package eu.openanalytics.phaedra.ui.protocol.dialog;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Set;
 
 import org.eclipse.jface.dialogs.IDialogConstants;
 import org.eclipse.jface.dialogs.TitleAreaDialog;
@@ -22,9 +21,7 @@ import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.Text;
 
 import eu.openanalytics.phaedra.base.security.SecurityService;
-import eu.openanalytics.phaedra.base.security.model.Group;
 import eu.openanalytics.phaedra.base.security.model.Permissions;
-import eu.openanalytics.phaedra.base.util.CollectionUtils;
 import eu.openanalytics.phaedra.base.util.misc.SelectionUtils;
 import eu.openanalytics.phaedra.model.protocol.ProtocolService;
 import eu.openanalytics.phaedra.model.protocol.upload.UploadSystemManager;
@@ -143,21 +140,10 @@ public class EditProtocolDialog extends TitleAreaDialog {
 		nameTxt.setText(protocol.getName());
 		if (protocol.getDescription() != null) descriptionTxt.setText(protocol.getDescription());
 		
-		String currentUser = SecurityService.getInstance().getCurrentUserName();
-		if (SecurityService.getInstance().isGlobalAdmin()) {
-			List<String> teams = new ArrayList<String>(SecurityService.getInstance().getAllTeams());
-			Collections.sort(teams);
-			teamCmb.setInput(teams);
-			teamCmb.getCombo().select(0);
-		} else {
-			Set<Group> groups = SecurityService.getInstance().getMemberships(currentUser, Permissions.PROTOCOL_CREATE);
-			List<String> teams = new ArrayList<String>();
-			for (Group g: groups) {
-				CollectionUtils.addUnique(teams, g.getTeam());
-			}
-			teamCmb.setInput(teams);
-			if (!teams.isEmpty()) teamCmb.getCombo().select(0);
-		}
+		List<String> teams = new ArrayList<String>(SecurityService.getInstance().getAllTeams());
+		Collections.sort(teams);
+		teamCmb.setInput(teams);
+		teamCmb.getCombo().select(0);
 		
 		if (protocol.getTeamCode() != null) {
 			teamCmb.setSelection(new StructuredSelection(protocol.getTeamCode()));
