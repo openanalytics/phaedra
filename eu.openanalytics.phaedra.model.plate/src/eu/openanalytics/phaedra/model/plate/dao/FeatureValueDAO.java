@@ -218,6 +218,18 @@ public class FeatureValueDAO {
 	}
 	
 	/**
+	 * Update a feature value for a specific well and feature
+	 * @param well
+	 * @param f
+	 * @param rawValue
+	 * @param rawStringValue
+	 * @param normValue
+	 */
+	public void updateValue(Well well, Feature f, double rawValue, String rawStringValue, double normValue) {
+		saveValue(well, f, rawValue, rawStringValue, normValue);
+	}
+	
+	/**
 	 * Faster than {@link updateValues} but will throw
 	 * a PK violation exception if values already exist for this plate and feature.
 	 *
@@ -229,6 +241,48 @@ public class FeatureValueDAO {
 	 */
 	public void insertValues(Plate p, Feature f, double[] rawValues, String[] rawStringValues, double[] normValues) {
 		saveValues(p, f, 0, rawValues, rawStringValues, normValues);
+	}
+	
+	/**
+	 * Save a feature value for a specific well and feature
+	 * @param w
+	 * @param f
+	 * @param rawValue
+	 * @param rawStringValue
+	 * @param normValue
+	 */
+	private void saveValue(Well w, Feature f, double rawValue, String rawStringValue, double normValue) {
+		long startTime = System.currentTimeMillis();
+
+		PreparedStatement ps = null;
+		updateLock.lock();
+		try (Connection conn = getConnection()) {
+			String queryString = "update phaedra.hca_feature_value set raw_numeric_value = ?, raw_string_value = ?, normalized_value = ? where well_id = ? and feature_id = ?";
+			ps = conn.prepareStatement(queryString);
+
+			int wellNr = PlateUtils.getWellNr(w);
+			ps.setDouble(1, rawValue);
+			ps.setString(2, rawStringValue);
+			ps.setDouble(3, normValue);
+			ps.setLong(4, w.getId());
+			ps.setLong(5, f.getId());
+			ps.addBatch();
+
+			ps.executeBatch();
+			conn.commit();
+		} catch (SQLException e) {
+			throw new PersistenceException(e);
+		} finally {
+			updateLock.unlock();
+			if (ps != null)
+				try {
+					ps.close();
+				} catch (SQLException e) {
+				}
+		}
+
+		long duration = System.currentTimeMillis() - startTime;
+		EclipseLog.debug("FeatureValue update in " + duration + "ms", FeatureValueDAO.class);
 	}
 	
 	private void saveValues(Plate p, Feature f, int valueCount, double[] rawValues, String[] rawStringValues, double[] normValues) {

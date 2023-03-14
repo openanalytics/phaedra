@@ -124,7 +124,7 @@ public abstract class BaseClassificationSupport<T> extends PartDecorator impleme
 	}
 
 	public void createContextMenuItem(IMenuManager manager) {
-		ContributionItem contributionItem = new ContributionItem() {
+		ContributionItem contributionItemEdit = new ContributionItem() {
 			@Override
 			public void fill(Menu menu, int index) {
 				MenuItem menuItem = new MenuItem(menu, SWT.PUSH, index);
@@ -133,7 +133,8 @@ public abstract class BaseClassificationSupport<T> extends PartDecorator impleme
 				menuItem.addListener(SWT.Selection, e -> openDialog());
 			}
 		};
-		manager.add(contributionItem);
+		contributionItemEdit.setId("editClassificationMenu");
+		manager.add(contributionItemEdit);
 	}
 
 	public ClassificationBatch<T> getCurrentBatch() {
@@ -201,6 +202,13 @@ public abstract class BaseClassificationSupport<T> extends PartDecorator impleme
 			currentDialog = null;
 		}
 	}
+	
+//	private void openResetDialog() { 
+//		return MessageDialog.openQuestion(
+//				Display.getDefault().getActiveShell(),
+//				"Reset Classification",
+//				"Are you sure you want to reset classification for the selected " + plates.size() + " plate(s)?");
+//	}
 
 	protected void refreshDialog() {
 		if (currentDialog != null) currentDialog.reloadItemTable();

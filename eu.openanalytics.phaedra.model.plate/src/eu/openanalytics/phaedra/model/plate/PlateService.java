@@ -951,6 +951,13 @@ public class PlateService extends BaseJPAService {
 		featureValueDAO.updateValues(plate, feature, null, null, normValues);
 		WellDataActionHookManager.postAction(plate, feature, normValues, true, ModelEventType.ObjectChanged);
 	}
+	
+	public void updateFeatureValue(Well well, Feature feature, double rawNumericValue, String rawStringValue, double normValue) {
+		SecurityService.getInstance().checkWithException(Permissions.PLATE_EDIT, well.getPlate());
+		WellDataActionHookManager.preAction(well.getPlate(), feature, rawNumericValue, true, ModelEventType.ObjectChanged);
+		featureValueDAO.updateValue(well, feature, rawNumericValue, rawStringValue, normValue);
+		WellDataActionHookManager.postAction(well.getPlate(), feature, rawNumericValue, true, ModelEventType.ObjectChanged);
+	}
 
 	protected void fire(ModelEventType type, Object object, int status) {
 		ModelEvent event = new ModelEvent(object, type, status);
