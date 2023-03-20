@@ -21,8 +21,6 @@ import java.util.zip.CRC32;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
-import com.amazonaws.AmazonClientException;
-import com.amazonaws.AmazonServiceException;
 import com.amazonaws.services.s3.AmazonS3;
 import com.amazonaws.services.s3.model.CopyObjectRequest;
 import com.amazonaws.services.s3.model.ObjectMetadata;
@@ -153,6 +151,8 @@ public class S3DataSourceDAO {
 	public void copyObject(long fromMeasId, long toMeasId, String column) throws IOException {
 		String fromPath = String.format("subwelldata/%d/%s.zip", fromMeasId, column);
 		String toPath = String.format("subwelldata/%d/%s.zip", toMeasId, column);
+		
+		if (!s3Client.doesObjectExist(bucketName, fromPath)) return;
 		
 		CopyObjectRequest req = new CopyObjectRequest(bucketName, fromPath, bucketName, toPath);
 		ObjectMetadata metadata = new ObjectMetadata();
