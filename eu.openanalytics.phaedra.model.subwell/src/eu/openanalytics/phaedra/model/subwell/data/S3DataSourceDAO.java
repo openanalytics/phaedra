@@ -22,6 +22,9 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 import com.amazonaws.services.s3.AmazonS3;
+import com.amazonaws.services.s3.model.CopyObjectRequest;
+import com.amazonaws.services.s3.model.ObjectMetadata;
+import com.amazonaws.services.s3.transfer.Copy;
 import com.amazonaws.services.s3.transfer.TransferManager;
 import com.amazonaws.services.s3.transfer.TransferManagerBuilder;
 
@@ -143,6 +146,25 @@ public class S3DataSourceDAO {
 		String path = String.format("subwelldata/%d/%s.zip", measId, column);
 		Screening.getEnvironment().getFileServer().putContents(path, tempFile);
 		FileUtils.deleteRecursive(tempFile);
+	}
+	
+	public void copyObject(long fromMeasId, long toMeasId, String column) throws IOException {
+		String fromPath = String.format("subwelldata/%d/%s.zip", fromMeasId, column);
+		String toPath = String.format("subwelldata/%d/%s.zip", toMeasId, column);
+		
+		if (!s3Client.doesObjectExist(bucketName, fromPath)) return;
+		
+		CopyObjectRequest req = new CopyObjectRequest(bucketName, fromPath, bucketName, toPath);
+		ObjectMetadata metadata = new ObjectMetadata();
+		if (enableSSE) metadata.setSSEAlgorithm(ObjectMetadata.AES_256_SERVER_SIDE_ENCRYPTION);
+		req.setNewObjectMetadata(metadata);
+		
+		Copy copy = transferMgr.copy(req);
+		try {
+			copy.waitForCompletion();
+		} catch (Exception e) {
+			throw new IOException("Failed to copy S3 object", e);
+		}
 	}
 	
 	private void writeDataToZip(Map<Integer, float[]> data, ZipOutputStream zipStream) throws IOException {

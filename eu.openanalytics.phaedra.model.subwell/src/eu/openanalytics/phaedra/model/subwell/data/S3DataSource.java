@@ -11,6 +11,8 @@ import org.eclipse.core.runtime.IProgressMonitor;
 import eu.openanalytics.phaedra.model.plate.util.PlateUtils;
 import eu.openanalytics.phaedra.model.plate.vo.Plate;
 import eu.openanalytics.phaedra.model.plate.vo.Well;
+import eu.openanalytics.phaedra.model.protocol.ProtocolService;
+import eu.openanalytics.phaedra.model.protocol.util.ProtocolUtils;
 import eu.openanalytics.phaedra.model.protocol.vo.ProtocolClass;
 import eu.openanalytics.phaedra.model.protocol.vo.SubWellFeature;
 import eu.openanalytics.phaedra.model.subwell.cache.SubWellDataCache;
@@ -112,7 +114,15 @@ public class S3DataSource implements ISubWellDataSource {
 
 	@Override
 	public void cloneData(Plate from, Plate to) {
-		throw new UnsupportedOperationException("cloneData is not implemented for S3");
+		ProtocolClass pClass = ProtocolUtils.getProtocolClass(from);
+		List<SubWellFeature> features = ProtocolService.streamableList(pClass.getSubWellFeatures());
+		features.parallelStream().forEach(f -> {
+			try {
+				dao.copyObject(from.getId(), to.getId(), f.getName());
+			} catch (IOException e) {
+				throw new RuntimeException(e);
+			}
+		});
 	}
 	
 	@Override
