@@ -13,6 +13,7 @@ import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.Text;
 
 import eu.openanalytics.phaedra.base.environment.GenericEntityService;
+import eu.openanalytics.phaedra.base.util.reflect.ReflectionUtils;
 import eu.openanalytics.phaedra.model.plate.PlateService;
 import eu.openanalytics.phaedra.model.plate.vo.Compound;
 
@@ -74,8 +75,12 @@ public class EditCompoundDescriptionDialog extends TitleAreaDialog {
 	private boolean updateWell() {
 		String description = descriptionTxt.getText();
 		try {
-			compound.setDescription(description);
-			PlateService.getInstance().updatePlate(compound.getPlate());
+			Compound temp = ReflectionUtils.getFieldObject(compound, "delegate", Compound.class);
+			if (temp == null)
+				temp = compound;
+
+			temp.setDescription(description);
+			PlateService.getInstance().updateCompound(temp);
 		} catch (Exception e) {
 			MessageDialog.openError(getShell(), "Update failed", "Failed to update compound: " + e.getMessage());
 			GenericEntityService.getInstance().refreshEntity(compound);

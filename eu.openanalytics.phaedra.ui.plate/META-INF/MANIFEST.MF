@@ -44,7 +44,8 @@ Require-Bundle: org.eclipse.core.runtime,
  org.apache.poi;bundle-version="3.7.0",
  chemaxon.marvin;bundle-version="1.0.0",
  org.starlink.topcat;bundle-version="1.0.0",
- org.eclipse.core.expressions
+ org.eclipse.core.expressions,
+ eu.openanalytics.phaedra.base.util
 Bundle-RequiredExecutionEnvironment: JavaSE-1.8
 Bundle-ActivationPolicy: lazy
 Export-Package: eu.openanalytics.phaedra.ui.plate,

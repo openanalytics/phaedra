@@ -63,6 +63,7 @@ public abstract class AbstractCompoundAction implements IValidationAction {
 				compound.setValidationStatus(newStatus);
 				compound.setValidationDate(validationDate);
 				compound.setValidationUser(userName);
+				compound.setDescription(remark);
 				PlateService.getInstance().updateCompound(compound);
 				logValidationChange(compound, remark, oldStatus);
 			}
