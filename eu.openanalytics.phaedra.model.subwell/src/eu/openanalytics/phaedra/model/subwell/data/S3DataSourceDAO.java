@@ -134,18 +134,20 @@ public class S3DataSourceDAO {
 	public void writeMultiWellArray(long measId, String column, Map<Integer, float[]> data) throws IOException {
 		if (data == null || data.isEmpty()) return;
 		
-		File tempFile = new File(FileUtils.generateTempFolder(true) + "/data.zip");
-		
-		try (BufferedOutputStream bos = new BufferedOutputStream(new FileOutputStream(tempFile))) {
-			ZipOutputStream zipStream = new ZipOutputStream(bos);
-			zipStream.setMethod(ZipOutputStream.STORED);
-			writeDataToZip(data, zipStream);
-			zipStream.close();
+		String tempFolder = FileUtils.generateTempFolder(true);
+		try {
+			File tempFile = new File(tempFolder + "/data.zip");
+			try (BufferedOutputStream bos = new BufferedOutputStream(new FileOutputStream(tempFile))) {
+				ZipOutputStream zipStream = new ZipOutputStream(bos);
+				zipStream.setMethod(ZipOutputStream.STORED);
+				writeDataToZip(data, zipStream);
+				zipStream.close();
+			}
+			String path = String.format("subwelldata/%d/%s.zip", measId, column);
+			Screening.getEnvironment().getFileServer().putContents(path, tempFile);
+		} finally {
+			FileUtils.deleteRecursive(tempFolder);
 		}
-		
-		String path = String.format("subwelldata/%d/%s.zip", measId, column);
-		Screening.getEnvironment().getFileServer().putContents(path, tempFile);
-		FileUtils.deleteRecursive(tempFile);
 	}
 	
 	public void copyObject(long fromMeasId, long toMeasId, String column) throws IOException {
