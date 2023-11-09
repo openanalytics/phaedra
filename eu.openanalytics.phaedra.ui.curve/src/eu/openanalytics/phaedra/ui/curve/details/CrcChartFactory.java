@@ -12,8 +12,8 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 
+import org.apache.commons.lang3.StringUtils;
 import org.eclipse.jface.preference.IPreferenceStore;
-import org.eclipse.jface.resource.StringConverter;
 import org.eclipse.swt.graphics.RGB;
 import org.jfree.chart.JFreeChart;
 import org.jfree.chart.annotations.XYLineAnnotation;
@@ -45,7 +45,6 @@ import eu.openanalytics.phaedra.model.curve.render.ICurveRenderer.CurveRendererT
 import eu.openanalytics.phaedra.model.curve.vo.Curve;
 import eu.openanalytics.phaedra.ui.curve.Activator;
 import eu.openanalytics.phaedra.ui.curve.prefs.Prefs;
-import eu.openanalytics.phaedra.validation.ValidationService.WellStatus;
 
 public class CrcChartFactory {
 
@@ -55,6 +54,7 @@ public class CrcChartFactory {
 	private static IPreferenceStore prefStore = Activator.getDefault().getPreferenceStore();
 
 	public static JFreeChart createChart(Curve curve) {
+		boolean overrideRange = false;
 
 		XYPlot plot = new XYPlot();
 		if (curve == null) return new JFreeChart(plot);
@@ -67,6 +67,12 @@ public class CrcChartFactory {
 		
 		String range = curve.getFeature().getName() + " [" + curve.getFeature().getNormalization() + "]";
 		NumberAxis rangeAxis = new NumberAxis(range);
+		
+		if (StringUtils.isNotBlank(prefStore.getString(Prefs.CRC_MIN_Y_VALUE)) 
+				|| StringUtils.isNotBlank(prefStore.getString(Prefs.CRC_MAX_Y_VALUE))) {
+			overrideRange = true;
+			rangeAxis.setAutoRange(false);
+		}
 		plot.setRangeAxis(rangeAxis);
 
 		XYSeries acceptedPoints = new XYSeries("Accepted");
@@ -149,10 +155,17 @@ public class CrcChartFactory {
 				}
 			}
 			
-			double[] plotRange = renderer.getPlotRange(curve, input);
-			if (plotRange != null) {
-				rangeAxis.setLowerBound(plotRange[0]);
-				rangeAxis.setUpperBound(plotRange[1]);
+			if (overrideRange) {
+				if (StringUtils.isNotBlank(prefStore.getString(Prefs.CRC_MIN_Y_VALUE)))
+					rangeAxis.setLowerBound(Double.parseDouble(prefStore.getString(Prefs.CRC_MIN_Y_VALUE)));
+				if (StringUtils.isNotBlank(prefStore.getString(Prefs.CRC_MAX_Y_VALUE)))
+					rangeAxis.setUpperBound(Double.parseDouble(prefStore.getString(Prefs.CRC_MAX_Y_VALUE)));
+			} else {
+				double[] plotRange = renderer.getPlotRange(curve, input);
+				if (plotRange != null) {
+					rangeAxis.setLowerBound(plotRange[0]);
+					rangeAxis.setUpperBound(plotRange[1]);
+				}
 			}
 		}
 
@@ -201,6 +214,13 @@ public class CrcChartFactory {
 					if (getItemShapeFilled(series, item)) g2.fill(shape);
 					
 					addEntity(entities, shape, dataset, series, item, x, y);
+					
+					
+					if (StringUtils.isNotBlank(prefStore.getString(Prefs.CRC_MIN_Y_VALUE)))
+						rangeAxis.setLowerBound(Double.parseDouble(prefStore.getString(Prefs.CRC_MIN_Y_VALUE)));
+					if (StringUtils.isNotBlank(prefStore.getString(Prefs.CRC_MAX_Y_VALUE)))
+						rangeAxis.setUpperBound(Double.parseDouble(prefStore.getString(Prefs.CRC_MAX_Y_VALUE)));
+					
 				}
 				else super.drawSecondaryPass(g2, plot, dataset, pass, series, item, domainAxis, dataArea, rangeAxis, crosshairState, entities);
 			}

@@ -25,6 +25,9 @@ public class Prefs extends AbstractPreferenceInitializer {
 	
 	public static final String CRC_TABLE_FAVORITES_NAMES = "CRC_TABLE_FAVORITES_NAMES";
 	
+	public static final String CRC_MIN_Y_VALUE = "CRC_MIN_Y_VALUE";
+	public static final String CRC_MAX_Y_VALUE = "CRC_MAX_Y_VALUE";
+	
 	
 	@Override
 	public void initializeDefaultPreferences() {
@@ -40,6 +43,9 @@ public class Prefs extends AbstractPreferenceInitializer {
 		store.setDefault(CRC_SHOW_WEIGHTS, false);
 		
 		store.setDefault(CRC_TABLE_FAVORITES_NAMES, "");
+		
+		store.setDefault(CRC_MIN_Y_VALUE, "");
+		store.setDefault(CRC_MAX_Y_VALUE, "");
 	}
 	
 	

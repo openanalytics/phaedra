@@ -5,6 +5,7 @@ import org.eclipse.jface.preference.ColorFieldEditor;
 import org.eclipse.jface.preference.FieldEditorPreferencePage;
 import org.eclipse.jface.preference.IPreferenceStore;
 import org.eclipse.jface.preference.IntegerFieldEditor;
+import org.eclipse.jface.preference.StringFieldEditor;
 import org.eclipse.ui.IWorkbench;
 import org.eclipse.ui.IWorkbenchPreferencePage;
 
@@ -43,6 +44,9 @@ public class PreferencePage extends FieldEditorPreferencePage implements IWorkbe
 		editor.setValidRange(1, 10);
 		addField(editor);
 		
+		StringFieldEditor yScale = new StringFieldEditor(Prefs.CRC_MIN_Y_VALUE, "Min value Y-axis", getFieldEditorParent());
+		addField(yScale);
+		yScale = new StringFieldEditor(Prefs.CRC_MAX_Y_VALUE, "Max value Y-axis", getFieldEditorParent());
+		addField(yScale);
 	}
-
 }
