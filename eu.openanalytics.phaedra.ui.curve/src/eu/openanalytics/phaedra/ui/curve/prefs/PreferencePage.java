@@ -44,9 +44,9 @@ public class PreferencePage extends FieldEditorPreferencePage implements IWorkbe
 		editor.setValidRange(1, 10);
 		addField(editor);
 		
-		StringFieldEditor yScale = new StringFieldEditor(Prefs.CRC_MIN_Y_VALUE, "Min value Y-axis", getFieldEditorParent());
+		StringFieldEditor yScale = new StringFieldEditor(Prefs.CRC_MIN_Y_VALUE, "Minimal y-axis value", getFieldEditorParent());
 		addField(yScale);
-		yScale = new StringFieldEditor(Prefs.CRC_MAX_Y_VALUE, "Max value Y-axis", getFieldEditorParent());
+		yScale = new StringFieldEditor(Prefs.CRC_MAX_Y_VALUE, "Maxmal y-axis value", getFieldEditorParent());
 		addField(yScale);
 	}
 }
