@@ -7,7 +7,9 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
+import java.util.stream.Collectors;
 
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.Row;
@@ -29,8 +31,10 @@ import eu.openanalytics.phaedra.base.datatype.format.DataFormatter;
 import eu.openanalytics.phaedra.export.Activator;
 import eu.openanalytics.phaedra.export.core.IExportExperimentsSettings;
 import eu.openanalytics.phaedra.export.core.writer.format.AbstractXLSXWriter;
+import eu.openanalytics.phaedra.model.plate.PlateService;
 import eu.openanalytics.phaedra.model.plate.util.PlateUtils;
 import eu.openanalytics.phaedra.model.plate.util.WellProperty;
+import eu.openanalytics.phaedra.model.plate.vo.Plate;
 import eu.openanalytics.phaedra.model.plate.vo.Well;
 import eu.openanalytics.phaedra.model.protocol.vo.SubWellFeature;
 import eu.openanalytics.phaedra.model.subwell.SubWellService;
@@ -67,6 +71,12 @@ public class SubWellDataXLSXWriter extends AbstractXLSXWriter implements IExport
 				
 				try {
 					SubProgressMonitor subMonitor = new SubProgressMonitor(monitor, 70);
+					
+					// Preload data where possible
+					monitor.subTask("Preloading data");
+					Map<Plate, List<Well>> wellsByPlate = PlateService.streamableList(wells).stream().collect(Collectors.groupingBy(w -> w.getPlate()));
+					wellsByPlate.values().parallelStream().forEach(list -> SubWellService.getInstance().preloadData(list, settings.getSelectedFeatures(), null));
+					
 					if (settings.getExportMode() == MODE_PAGE_PER_WELL) {
 						wb = fillFilePagePerWell(wells, settings, subMonitor);
 					} else {

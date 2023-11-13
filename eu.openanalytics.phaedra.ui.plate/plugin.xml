@@ -3576,6 +3576,7 @@
       </gridLayer>
       <gridLayer
             class="eu.openanalytics.phaedra.ui.plate.grid.layer.ClassificationLayer"
+            defaultEnabled="false"
             gridId="hca.well.grid"
             icon="platform:/plugin/eu.openanalytics.phaedra.base.ui.icons/icons/text_allcaps.png"
             id="eu.openanalytics.phaedra.ui.plate.grid.layer.ClassificationLayer"

@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.stream.Collectors;
 
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.core.runtime.IStatus;
@@ -19,8 +20,10 @@ import au.com.bytecode.opencsv.CSVWriter;
 import eu.openanalytics.phaedra.base.datatype.format.DataFormatter;
 import eu.openanalytics.phaedra.export.core.IExportExperimentsSettings;
 import eu.openanalytics.phaedra.export.core.writer.format.AbstractCSVWriter;
+import eu.openanalytics.phaedra.model.plate.PlateService;
 import eu.openanalytics.phaedra.model.plate.util.PlateUtils;
 import eu.openanalytics.phaedra.model.plate.util.WellProperty;
+import eu.openanalytics.phaedra.model.plate.vo.Plate;
 import eu.openanalytics.phaedra.model.plate.vo.Well;
 import eu.openanalytics.phaedra.model.protocol.vo.SubWellFeature;
 import eu.openanalytics.phaedra.model.subwell.SubWellService;
@@ -63,8 +66,13 @@ public class SubWellDataCSVWriter extends AbstractCSVWriter implements IExportWr
 	}
 
 	private void writeFileSinglePage(List<Well> wells, ExportSettings settings, IProgressMonitor monitor) {
-
 		monitor.beginTask("Exporting Subwell Data", wells.size());
+		
+		// Preload data where possible
+		monitor.subTask("Preloading data");
+		Map<Plate, List<Well>> wellsByPlate = PlateService.streamableList(wells).stream().collect(Collectors.groupingBy(w -> w.getPlate()));
+		wellsByPlate.values().parallelStream().forEach(list -> SubWellService.getInstance().preloadData(list, settings.getSelectedFeatures(), null));
+		
 		try (CSVWriter writer = new CSVWriter(new FileWriter(settings.getFileLocation()), ',')) {
 			List<SubWellFeature> features = settings.getSelectedFeatures();
 			Double subsetProc = settings.getSubsetProc();

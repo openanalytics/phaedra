@@ -184,6 +184,11 @@ public class SubWellDataProvider extends JEPAwareDataProvider<Well, Well> {
 			WellProperty prop = this.wellProperties.get(col - this.subWellFeatures.size());
 			DataDescription dataDescription = prop.getDataDescription();
 			final DataUnitConfig dataUnitConfig = this.dataUnitSupplier.get();
+			
+			// Fix: getDataSizes().get(well) may be 0, so lookup the real subwell count now
+			size = SubWellService.getInstance().getNumberOfCells(well);
+			values = new float[size];
+			
 			switch (dataDescription.getDataType()) {
 			case Integer:
 			case Real:
