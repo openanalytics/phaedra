@@ -1,0 +1,31 @@
+Package: msm
+Version: 1.7.1
+Date: 2023-11-23
+Title: Multi-State Markov and Hidden Markov Models in Continuous Time
+Authors@R: c(person("Christopher", "Jackson",
+         email="chris.jackson@mrc-bsu.cam.ac.uk",
+         role=c("aut", "cre")))
+Description: Functions for fitting continuous-time Markov and hidden
+    Markov multi-state models to longitudinal data.  Designed for
+    processes observed at arbitrary times in continuous time (panel data)
+    but some other observation schemes are supported. Both Markov
+    transition rates and the hidden Markov output process can be modelled
+    in terms of covariates, which may be constant or piecewise-constant
+    in time.
+License: GPL (>= 2)
+Imports: survival,mvtnorm,expm
+Suggests: mstate, minqa, doParallel, foreach, numDeriv, testthat,
+        flexsurv, covr
+URL: https://github.com/chjackson/msm, https://chjackson.github.io/msm/
+BugReports: https://github.com/chjackson/msm/issues
+LazyData: yes
+Encoding: UTF-8
+RoxygenNote: 7.2.3
+NeedsCompilation: yes
+Packaged: 2023-11-23 20:12:56 UTC; Chris
+Author: Christopher Jackson [aut, cre]
+Maintainer: Christopher Jackson <chris.jackson@mrc-bsu.cam.ac.uk>
+Repository: CRAN
+Date/Publication: 2023-11-23 21:10:02 UTC
+Built: R 3.5.1; x86_64-w64-mingw32; 2024-02-15 15:14:23 UTC; windows
+Archs: x64

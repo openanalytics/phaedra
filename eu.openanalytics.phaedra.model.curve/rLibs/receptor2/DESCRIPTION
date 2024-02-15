@@ -1,14 +1,14 @@
 Package: receptor2
 Type: Package
-Version: 0.1-0
+Version: 0.1-1
 Date: 2020-02-14
 Title: Fitting logistic dose-response model
 Author: Vahid Nassiri
 Maintainer: vnassiri <vahid.nassiri@openanalytics.eu>
 Description: Functions to prepare dose-response data from out put of Phaedra and fit logistic model to them.
-Imports: drc, ggplot2
+Imports: drc, ggplot2, msm
 License:
-RoxygenNote: 7.1.0
+RoxygenNote: 7.2.0
 NeedsCompilation: no
-Packaged: 2020-12-09 18:02:32 UTC; vnassiri
-Built: R 3.5.1; ; 2020-12-16 11:25:54 UTC; windows
+Packaged: 2024-02-15 08:51:47 UTC; vnassiri
+Built: R 3.5.1; ; 2024-02-15 15:15:06 UTC; windows
