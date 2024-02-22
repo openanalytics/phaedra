@@ -154,6 +154,17 @@ public class PlateDataAccessor implements Serializable {
 		if (f.isNumeric()) return null;
 		
 		String[] data = (String[]) getCachedData(f);
+		if (data == null) {
+			lock.lock();
+			try {
+				// Try again, another thread may have loaded the value while we were waiting.
+				data = (String[]) getCachedData(f);
+				if (data == null) loadData(Collections.singletonList(f));
+			} finally {
+				lock.unlock();
+			}
+			data = (String[]) getCachedData(f);
+		}
 		if (data == null) return null;
 		
 		int wellNr = PlateUtils.getWellNr(well);

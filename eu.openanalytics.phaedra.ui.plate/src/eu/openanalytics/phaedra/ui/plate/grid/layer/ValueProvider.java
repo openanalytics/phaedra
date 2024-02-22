@@ -45,7 +45,8 @@ public class ValueProvider {
 			double value = CalculationService.getInstance().getAccessor(well.getPlate()).getNumericValue(well, f, norm);
 			return Formatters.getInstance().format(value, f);
 		} else {
-			return CalculationService.getInstance().getAccessor(well.getPlate()).getStringValue(well, f);
+			String value = CalculationService.getInstance().getAccessor(well.getPlate()).getStringValue(well, f);
+			return (value == null || value.equals("null")) ? "" : value;
 		}
 	}
 	
