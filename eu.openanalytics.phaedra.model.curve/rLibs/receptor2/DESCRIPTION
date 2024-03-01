@@ -1,6 +1,6 @@
 Package: receptor2
 Type: Package
-Version: 0.1-1
+Version: 0.1-2
 Date: 2020-02-14
 Title: Fitting logistic dose-response model
 Author: Vahid Nassiri
@@ -10,5 +10,5 @@ Imports: drc, ggplot2, msm
 License:
 RoxygenNote: 7.2.0
 NeedsCompilation: no
-Packaged: 2024-02-15 08:51:47 UTC; vnassiri
-Built: R 3.5.1; ; 2024-02-15 15:15:06 UTC; windows
+Packaged: 2024-02-29 14:55:44 UTC; vnassiri
+Built: R 3.5.1; ; 2024-03-01 12:13:20 UTC; windows
