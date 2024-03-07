@@ -1,5 +1,6 @@
 package eu.openanalytics.phaedra.export.core.writer.format;
 
+import java.io.BufferedOutputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -65,7 +66,7 @@ public class QueryXLSXWriter extends AbstractXLSXWriter implements IExportWriter
 			
 			writeExportInfo();
 			
-			try (OutputStream out = new FileOutputStream(getSettings().getDestinationPath())) {
+			try (OutputStream out = new BufferedOutputStream(new FileOutputStream(getSettings().getDestinationPath()))) {
 				wb.write(out);
 			}
 		}
