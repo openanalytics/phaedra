@@ -1,5 +1,6 @@
 package eu.openanalytics.phaedra.base.ui.nattable.command;
 
+import java.io.BufferedOutputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -69,7 +70,7 @@ public class ExportExcelCommandHandler extends AbstractLayerCommandHandler<Expor
 			try (SXSSFWorkbook wb = new SXSSFWorkbook(100)) {
 				Sheet sheet = wb.createSheet();
 				writeData(sheet, exportMode, monitor);
-				try (OutputStream out = new FileOutputStream(destinationPath)) {
+				try (OutputStream out = new BufferedOutputStream(new FileOutputStream(destinationPath))) {
 					wb.write(out);
 				}
 			} catch (IOException e) {
