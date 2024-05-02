@@ -131,9 +131,27 @@ public class FilterWellsPage extends BaseExportWizardPage {
 		});
 		
 		subContainer = new Composite(container, SWT.NONE);
+		GridDataFactory.fillDefaults().span(2,1).grab(true,false).indent(30, SWT.DEFAULT).applyTo(subContainer);
+		GridLayoutFactory.fillDefaults().numColumns(4).applyTo(subContainer);
+
+		label = new Label(subContainer, SWT.NONE);
+		label.setText("Type:");
+		
+		compTypeTxt = new Text(subContainer, SWT.BORDER);
+		compTypeTxt.setEnabled(false);
+		GridDataFactory.fillDefaults().align(SWT.BEGINNING, SWT.BEGINNING).hint(SWT.DEFAULT,15).applyTo(compTypeTxt);
+		
+		label = new Label(subContainer, SWT.NONE);
+		label.setText("Nr:");
+		
+		compNrTxt = new Text(subContainer, SWT.BORDER);
+		compNrTxt.setEnabled(false);
+		GridDataFactory.fillDefaults().align(SWT.BEGINNING, SWT.BEGINNING).hint(60,15).applyTo(compNrTxt);
+
+		subContainer = new Composite(container, SWT.NONE);
 		GridDataFactory.fillDefaults().span(2,1).grab(true,false).applyTo(subContainer);
 		GridLayoutFactory.fillDefaults().numColumns(3).applyTo(subContainer);
-
+		
 		compoundList = new ShoppingCart(subContainer, SWT.NONE);
 		compoundList.setEnabled(false);
 		compoundList.setAddItemAction(new AddItemAction() {
