@@ -101,23 +101,33 @@ public class MergePlanesModule extends AbstractModule {
 	}
 	
 	private void mergePlanes(String inputPath, String groupName, List<PatternMatch> group, String outputPath) {
-		try {
-			ImageData output = null;
-			for (PatternMatch match: group) {
-				String inputFull = inputPath + "/" + match.matcher.group();
-				ImageData[] pages = TIFFCodec.read(inputFull);
-				if (pages == null || pages.length == 0) continue;
-				if (output == null) output = pages[0];
-				else applyMIP(pages[0], output);
+		ImageData output = null;
+		
+		for (PatternMatch match: group) {
+			String inputPathFull = inputPath + "/" + match.matcher.group();
+			
+			ImageData inputPage = null;
+			try {
+				ImageData[] pages = TIFFCodec.read(inputPathFull);
+				if (pages != null && pages.length > 0) inputPage = pages[0];
+			} catch (IOException e) {
+				EclipseLog.debug("Skipping unreadable plane file: " + inputPathFull, MergePlanesModule.class);
 			}
-			if (output == null) {
-				EclipseLog.debug("Skipping empty group: " + groupName, MergePlanesModule.class);
-			} else {
+			if (inputPage == null) continue;
+			
+			if (output == null) output = inputPage;
+			else applyMIP(inputPage, output);
+		}
+		
+		if (output == null) {
+			EclipseLog.debug("Skipping empty group: " + groupName, MergePlanesModule.class);
+		} else {
+			try {
 				String destination = outputPath + "/" + groupName + ".tif";
 				TIFFCodec.write(output, destination);
+			} catch (IOException e) {
+				throw new RuntimeException("Failed to merge planes for group " + groupName, e);
 			}
-		} catch (IOException e) {
-			throw new RuntimeException("Failed to merge planes for group " + groupName, e);
 		}
 	}
 	
