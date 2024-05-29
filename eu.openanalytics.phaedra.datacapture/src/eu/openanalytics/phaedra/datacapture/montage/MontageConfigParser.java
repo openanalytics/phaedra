@@ -21,7 +21,10 @@ public class MontageConfigParser {
 		config.layout = montageTag.getAttribute("layout");
 		config.padding = XmlUtils.getIntegerAttribute(montageTag, "padding");
 		config.startingFieldNr = XmlUtils.getIntegerAttribute(montageTag, "starting-field-nr");
-
+		
+		String mpp = montageTag.getAttribute("microns-per-pixel");
+		config.micronsPerPixel = Float.parseFloat(mpp.isEmpty() ? "1" : mpp);
+		
 		Element swTag = XmlUtils.getFirstElement("subwelldata", configNode);
 		if (swTag != null) {
 			config.subwellDataPath = swTag.getAttribute("path");
@@ -29,7 +32,8 @@ public class MontageConfigParser {
 			config.subwellDataPatternIdGroups = swTag.getAttribute("pattern-id-groups");
 			config.subwellDataPatternFieldGroup = swTag.getAttribute("pattern-field-group");
 			config.subwellDataOutput = swTag.getAttribute("output");
-		
+			config.subwellDataFieldColumn = swTag.getAttribute("field-column");
+			
 			Element parserTag = XmlUtils.getFirstElement("parser", swTag);
 			if (parserTag != null) {
 				config.subwellDataParserId = parserTag.getAttribute("id");
@@ -64,6 +68,16 @@ public class MontageConfigParser {
 				features.add(featureTags.item(i).getTextContent());
 			}
 			config.subwellDataYFeaturePatterns = features.toArray(new String[features.size()]);
+			
+			features.clear();
+			featuresTag = XmlUtils.getFirstElement("micron-features", swTag);
+			if (featuresTag != null) {
+				featureTags = XmlUtils.findTags("featurePattern", featuresTag);
+				for (int i=0; i<featureTags.getLength(); i++) {
+					features.add(featureTags.item(i).getTextContent());
+				}
+				config.subwellDataMicronFeaturePatterns = features.toArray(new String[features.size()]);
+			}
 		}
 		
 		List<ImageComponent> components = new ArrayList<>();

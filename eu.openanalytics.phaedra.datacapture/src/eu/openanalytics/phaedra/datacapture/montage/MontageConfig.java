@@ -6,6 +6,7 @@ public class MontageConfig {
 	public String layout;
 	public int padding;
 	public int startingFieldNr;
+	public float micronsPerPixel;
 	
 	public String subwellDataPath;
 	public String subwellDataPattern;
@@ -13,10 +14,12 @@ public class MontageConfig {
 	public String subwellDataPatternFieldGroup;
 	public String subwellDataOutput;
 	public String subwellDataParserId;
+	public String subwellDataFieldColumn;
 	public String[] subwellDataXFeatures;
 	public String[] subwellDataYFeatures;
 	public String[] subwellDataXFeaturePatterns;
 	public String[] subwellDataYFeaturePatterns;
+	public String[] subwellDataMicronFeaturePatterns;
 	
 	public ImageComponent[] imageComponents;
 	

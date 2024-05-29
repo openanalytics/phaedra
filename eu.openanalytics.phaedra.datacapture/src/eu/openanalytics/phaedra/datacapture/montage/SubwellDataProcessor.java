@@ -90,8 +90,9 @@ public class SubwellDataProcessor {
 		} else {
 			context.getLogger().warn(reading, "Subwell data path not found: " + resolvedPath);
 		}
-		FilePatternInterpreter interpreter = new FilePatternInterpreter(montageConfig.subwellDataPattern, montageConfig.subwellDataPatternIdGroups, montageConfig.subwellDataPatternFieldGroup);
 		
+		// Group files by (wellId,fieldNr)
+		FilePatternInterpreter interpreter = new FilePatternInterpreter(montageConfig.subwellDataPattern, montageConfig.subwellDataPatternIdGroups, montageConfig.subwellDataPatternFieldGroup);
 		Set<Integer> uniqueFields = new HashSet<>();
 		Set<String> idSet = new HashSet<>();
 		Map<String, String> inputFileMap = new HashMap<String, String>();
@@ -104,28 +105,35 @@ public class SubwellDataProcessor {
 			}
 		}
 
-		int fieldCount = uniqueFields.stream().mapToInt(i -> i).max().orElse(0);
-		if (uniqueFields.contains(Integer.valueOf(0))) fieldCount++;
-		
-		fieldLayout = FieldLayoutSourceRegistry.getInstance().getLayout(reading, fieldCount, montageConfig, context);
-		if (fullImageDimensions) {
-			imageDimensions.x = imageDimensions.x / fieldLayout.getColumns();
-			imageDimensions.y = imageDimensions.y / fieldLayout.getRows();
-		}
-		
 		monitor.beginTask("Processing subwell data", idSet.size());
-
-		for (String wellId: idSet) {
-			if (monitor.isCanceled()) return;
-			monitor.subTask("Processing well " + wellId);
-			
-			String outputFile = outputPath + "/" + CaptureUtils.resolveVars(
-					montageConfig.subwellDataOutput, false, context,
-					Stream.of(new SimpleEntry<>("wellNr", wellId)).collect(Collectors.toMap(SimpleEntry::getKey, SimpleEntry::getValue)));
-			
-			modifySubwellData(wellId, inputFileMap, outputFile);
-			
-			monitor.worked(1);
+		
+		if (montageConfig.subwellDataFieldColumn.isEmpty()) {
+			// Count fields, construct layout
+			int fieldCount = uniqueFields.stream().mapToInt(i -> i).max().orElse(0);
+			if (uniqueFields.contains(Integer.valueOf(0))) fieldCount++;
+			fieldLayout = FieldLayoutSourceRegistry.getInstance().getLayout(reading, fieldCount, montageConfig, context);
+			if (fullImageDimensions) {
+				imageDimensions.x = imageDimensions.x / fieldLayout.getColumns();
+				imageDimensions.y = imageDimensions.y / fieldLayout.getRows();
+			}
+			// Parse, process, write all files
+			for (String wellId: idSet) {
+				if (monitor.isCanceled()) return;
+				monitor.subTask("Processing well " + wellId);
+				
+				String outputFile = outputPath + "/" + CaptureUtils.resolveVars(
+						montageConfig.subwellDataOutput, false, context,
+						Stream.of(new SimpleEntry<>("wellNr", wellId)).collect(Collectors.toMap(SimpleEntry::getKey, SimpleEntry::getValue)));
+				
+				modifySubwellData(wellId, inputFileMap, outputFile);
+				
+				monitor.worked(1);
+			}
+		} else {
+			// All data (for all wells and fields) is within a single file
+			String inputFile = inputFileMap.values().iterator().next();
+			String outputFile = outputPath + "/" + montageConfig.subwellDataOutput;
+			modifySubwellData(inputFile, montageConfig.subwellDataFieldColumn, outputFile, reading, context);
 		}
 		
 		monitor.done();
@@ -230,12 +238,95 @@ public class SubwellDataProcessor {
 		}
 	}
 	
+	private void modifySubwellData(String inputFile, String fieldColumn, String outputPath, PlateReading reading, DataCaptureContext context) throws DataCaptureException {
+		ParsedModel parsedModel = null;
+		try {
+			parsedModel = ParserService.getInstance().parse(inputFile, montageConfig.subwellDataParserId);
+		} catch (ParseException e) {
+			throw new DataCaptureException("Failed to parse subwell data file", e);
+		}
+		if (parsedModel == null || parsedModel.getPlates().length == 0 || parsedModel.getPlate(0).getWells().length == 0) {
+			throw new DataCaptureException("Failed to parse subwell data file");
+		}
+		
+		// Find all distinct field nrs across all wells
+		int[] fieldNrs = Arrays.stream(parsedModel.getPlate(0).getWells())
+			.map(well -> well.getSubWellDataset(fieldColumn))
+			.filter(ds -> ds != null)
+			.flatMap(ds -> getDistinctFieldNrs(ds.getNumericValues()).stream())
+			.mapToInt(i -> i)
+			.toArray();
+		int fieldCount = Math.max(fieldNrs.length, Arrays.stream(fieldNrs).max().orElse(0));
+		
+		fieldLayout = FieldLayoutSourceRegistry.getInstance().getLayout(reading, fieldCount, montageConfig, context);
+		if (fullImageDimensions) {
+			imageDimensions.x = imageDimensions.x / fieldLayout.getColumns();
+			imageDimensions.y = imageDimensions.y / fieldLayout.getRows();
+		}
+		
+		String[] parsedFeatures = Arrays.stream(parsedModel.getPlate(0).getWells())
+				.flatMap(well -> well.getSubWellData().keySet().stream())
+				.filter(header -> header != null && !header.trim().isEmpty())
+				.distinct()
+				.toArray(i -> new String[i]);
+		BitSet micronFeatures = getMicronFeatureIndices(parsedFeatures);
+		BitSet xFeatures = getXFeatureIndices(parsedFeatures);
+		BitSet yFeatures = getYFeatureIndices(parsedFeatures);
+		
+		try (CSVWriter writer = new CSVWriter(new FileWriter(outputPath), '\t', CSVWriter.NO_QUOTE_CHARACTER)) {
+			// First, write the feature names as headers
+			writer.writeNext(parsedFeatures);
+			
+			for (ParsedWell well: parsedModel.getPlate(0).getWells()) {
+				ParsedSubWellDataset fieldDS = well.getSubWellData().get(fieldColumn);
+				int cellCount = (fieldDS == null) ? 0 : fieldDS.getCellCount();
+				
+				for (int row=0; row<cellCount; row++) {
+					int fieldNr = getFieldNr(fieldDS.getNumericValues()[row]);
+					String[] rowValues = new String[parsedFeatures.length];
+					
+					// Modify subwelldata where needed
+					for (int i=0; i<parsedFeatures.length; i++) {
+						String feature = parsedFeatures[i];
+						ParsedSubWellDataset ds = well.getSubWellDataset(feature);
+						
+						if (ds == null) {
+							rowValues[i] = "NaN";
+						} else if (ds.isNumeric()) {
+							double value = ds.getNumericValues()[row];
+							
+							if (micronFeatures.get(i)) {
+								value = value / montageConfig.micronsPerPixel;
+							}
+							
+							if (xFeatures.get(i)) {
+								value = calculateValue(value, fieldNr, true);
+							} else if (yFeatures.get(i)) {
+								value = calculateValue(value, fieldNr, false);
+							}
+							
+							rowValues[i] = "" + value;
+						} else {
+							rowValues[i] = ds.getStringValues()[row];
+						}
+					}
+					
+					writer.writeNext(rowValues);
+				}
+				
+				writer.flush();
+			}
+		} catch (IOException e) {
+			throw new DataCaptureException("Failed to write modified subwell data file", e);
+		}
+	}
+	
 	private double calculateValue(double original, int fieldNr, boolean horizontal) {
 		Point position = fieldLayout.getFieldPosition(fieldNr);
 		if (position == null) throw new IllegalArgumentException("Unable to determine position of field " + fieldNr + " (check montage configuration)");
 		int offsetFields = horizontal ? position.x : position.y;
 		int fieldSize = horizontal ? imageDimensions.x : imageDimensions.y;
-		return original + offsetFields*(fieldSize + 2*montageConfig.padding);
+		return original + offsetFields * (fieldSize + 2 * montageConfig.padding);
 	}
 	
 	private int getFieldFeatureIndex(String[] features) {
@@ -244,6 +335,19 @@ public class SubwellDataProcessor {
 			if (pattern.matcher(features[i]).matches()) return i;
 		}
 		return -1;
+	}
+	
+	private BitSet getMicronFeatureIndices(String[] features) {
+		BitSet bitset = new BitSet(features.length);
+		if (montageConfig.subwellDataMicronFeaturePatterns != null) {
+			for (String regex: montageConfig.subwellDataMicronFeaturePatterns) {
+				Pattern pattern = Pattern.compile(regex);
+				for (int i=0; i<features.length; i++) {
+					if (pattern.matcher(features[i]).matches()) bitset.set(i);
+				}
+			}
+		}
+		return bitset;
 	}
 	
 	private BitSet getXFeatureIndices(String[] features) {
@@ -276,5 +380,18 @@ public class SubwellDataProcessor {
 			}
 		}
 		return bitset;
+	}
+	
+	private Set<Integer> getDistinctFieldNrs(float[] allValues) {
+		Set<Integer> fieldNrs = new HashSet<>();
+		for (int i = 0; i < allValues.length; i++) {
+			fieldNrs.add(getFieldNr(allValues[i]));
+		}
+		return fieldNrs;
+	}
+	
+	private int getFieldNr(float fieldValue) {
+		if (Float.isNaN(fieldValue) || Float.isInfinite(fieldValue)) return 0;
+		return (int) fieldValue;
 	}
 }

@@ -31,6 +31,7 @@ public class CalculatorFactory {
 	private final static String[] REQUIRED_ROLES_COG  = { "Center X", "Center Y" };
 	private final static String[] REQUIRED_ROLES_AREA = { "Area" };
 	private final static String[] REQUIRED_ROLES_DIAM = { "Diameter" };
+	private final static String[] REQUIRED_ROLES_WIDTH_HEIGHT = { "Width", "Height" };
 
 	private IModelEventListener protocolClassListener;
 
@@ -64,6 +65,7 @@ public class CalculatorFactory {
 		for (String f: REQUIRED_ROLES_COG) roles.add(f);
 		for (String f: REQUIRED_ROLES_AREA) roles.add(f);
 		for (String f: REQUIRED_ROLES_DIAM) roles.add(f);
+		for (String f: REQUIRED_ROLES_WIDTH_HEIGHT) roles.add(f);
 		Collections.sort(roles);
 		return roles.toArray(new String[roles.size()]);
 	}
@@ -87,7 +89,10 @@ public class CalculatorFactory {
 			additionalFeatureIds = getRequiredFeatureIds(pClass, REQUIRED_ROLES_DIAM);
 			if (!canCalculate(additionalFeatureIds)) {
 				additionalFeatureIds = getRequiredFeatureIds(pClass, REQUIRED_ROLES_AREA);
-				if (!canCalculate(additionalFeatureIds)) return;
+				if (!canCalculate(additionalFeatureIds)) {
+					additionalFeatureIds = getRequiredFeatureIds(pClass, REQUIRED_ROLES_WIDTH_HEIGHT);
+					if (!canCalculate(additionalFeatureIds)) return;
+				}
 			}
 		}
 
@@ -188,6 +193,12 @@ public class CalculatorFactory {
 		} else if (allowFallback) {
 			int[] center = calculateCenter(well, i, false);
 			if (center == null) return null;
+			
+			int[] widthHeight = calculateWidthHeight(well, i);
+			if (widthHeight != null) {
+				return new Rectangle(center[0]-(widthHeight[0]/2), center[1]-(widthHeight[1]/2), widthHeight[0], widthHeight[1]);
+			}
+			
 			int radius = calculateRadius(well, i);
 			if (radius == 0) return null;
 			return new Rectangle(center[0]-radius, center[1]-radius, radius*2, radius*2);
@@ -227,6 +238,18 @@ public class CalculatorFactory {
 		if (featureIds[0] != 0) return (int)(Math.sqrt(getValue(well, i, featureIds[0]))*(1/2.3f));
 
 		return 0;
+	}
+	
+	private int[] calculateWidthHeight(Well well, int i) {
+		ProtocolClass pClass = PlateUtils.getProtocolClass(well);
+
+		long[] featureIds = getRequiredFeatureIds(pClass, REQUIRED_ROLES_WIDTH_HEIGHT);
+		if (featureIds[0] != 0 && featureIds[1] != 0) return new int[] {
+			(int) (getValue(well, i, featureIds[0])),
+			(int) (getValue(well, i, featureIds[1])),
+		};
+
+		return null;
 	}
 
 	private float getValue(Well well, int i, long featureId) {
