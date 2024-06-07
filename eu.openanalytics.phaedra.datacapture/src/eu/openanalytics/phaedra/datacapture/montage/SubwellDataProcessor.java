@@ -255,6 +255,7 @@ public class SubwellDataProcessor {
 			.filter(ds -> ds != null)
 			.flatMap(ds -> getDistinctFieldNrs(ds.getNumericValues()).stream())
 			.mapToInt(i -> i)
+			.distinct()
 			.toArray();
 		int fieldCount = Math.max(fieldNrs.length, Arrays.stream(fieldNrs).max().orElse(0));
 		
