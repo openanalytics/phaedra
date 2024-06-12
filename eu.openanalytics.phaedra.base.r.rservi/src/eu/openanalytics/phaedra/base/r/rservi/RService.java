@@ -1,6 +1,7 @@
 package eu.openanalytics.phaedra.base.r.rservi;
 
 import java.io.File;
+import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.HashMap;
 import java.util.List;
@@ -115,9 +116,17 @@ public class RService {
 				String rHome = setup.getRHome();
 				String binPath = rHome+"/bin";	
 				if (ProcessUtils.isWindows()) binPath += (setup.getOSArch().contains("64") ? "/x64" : "/i386");
-				String imageMagickPath = Paths.get(IMConverter.getConvertExecutablePath()).getParent().toFile().getAbsolutePath();
-				String rNodePath = binPath + File.pathSeparator + imageMagickPath + File.pathSeparator + System.getenv("PATH");
-				extraVars.put("PATH", rNodePath);
+				
+				StringBuilder rNodePath = new StringBuilder();
+				rNodePath.append(binPath + File.pathSeparator);
+				
+				Path imageMagickPath = Paths.get(IMConverter.getConvertExecutablePath()).getParent();
+				if (imageMagickPath != null) {
+					rNodePath.append(imageMagickPath.toFile().getAbsolutePath() + File.pathSeparator);
+				}
+				
+				rNodePath.append(System.getenv("PATH"));
+				extraVars.put("PATH", rNodePath.toString());
 				
 				// Add R_LIBS_USER referring to all known lib paths.
 				StringBuilder libString = new StringBuilder();
