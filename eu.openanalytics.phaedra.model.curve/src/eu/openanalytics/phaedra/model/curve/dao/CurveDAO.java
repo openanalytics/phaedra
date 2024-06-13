@@ -306,7 +306,7 @@ public class CurveDAO {
 			}
 			try (Statement stmt = conn.createStatement()) {
 				stmt.execute("delete from phaedra.hca_curve_compound where curve_id = " + curve.getId());
-				stmt.execute("delete from phaedra.hca_curve_property where curve_id = " + curve.getId());
+				stmt.execute("delete from phaedra.hca_curve_property where curve_id = " + curve.getId() + " and property_name != 'Comment'");
 			}
 			insertCurveCompounds(curve, conn);
 			insertCurveProperties(curve, conn);
