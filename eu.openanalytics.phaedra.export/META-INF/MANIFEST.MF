@@ -26,4 +26,5 @@ Export-Package: eu.openanalytics.phaedra.export,
  eu.openanalytics.phaedra.export.core.subwell,
  eu.openanalytics.phaedra.export.core.util,
  eu.openanalytics.phaedra.export.core.writer,
- eu.openanalytics.phaedra.export.core.writer.convert
+ eu.openanalytics.phaedra.export.core.writer.convert,
+ eu.openanalytics.phaedra.export.core.writer.format
