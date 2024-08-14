@@ -22,6 +22,29 @@ cellularHighContentAssayDataNoAggregating <- makingDoseResponseData(cellularHigh
 cellularAssayResultsNoAggregation <- lapply(cellularAssayDataNoAggregating, fittingLogisticModel, 
 		fixedBottom = NA, fixedTop = NA, fixedSlope = NA, confLevel = 0.95, 
 		robustMethod = "mean", responseName = "PIN.pos.median", slope = "ascending", validRespRange = 30)
+## Fit it with Tukey and estimating IC50 as respLevpICx to test the results
+cellularAssayResultsNoAggregationTukeyIC50 <- lapply(cellularAssayDataNoAggregating, fittingLogisticModel, 
+		fixedBottom = NA, fixedTop = NA, fixedSlope = NA, confLevel = 0.95, 
+		robustMethod = "mean", responseName = "PIN.pos.median", slope = "ascending", validRespRange = 30, respLevpICx = 50)
+#for (iComp in cellularAssayDataNoAggregating){
+#	tmp <- fittingLogisticModel(inputData = iComp,fixedBottom = NA, fixedTop = NA, fixedSlope = NA, confLevel = 0.95, 
+#		robustMethod = "tukey", responseName = "PIN.pos.median", slope = "ascending", validRespRange = 30, respLevpICx = 80 )
+#}
+## Fit it with Tukey and estimating IC80
+cellularAssayResultsNoAggregationTukeyIC90 <- lapply(cellularAssayDataNoAggregating, fittingLogisticModel, 
+		fixedBottom = NA, fixedTop = NA, fixedSlope = NA, confLevel = 0.95, 
+		robustMethod = "tukey", responseName = "PIN.pos.median", slope = "ascending", validRespRange = 30, respLevpICx = 90)
+allCaptions <- paste(paste("Relative pEC50 = ", unlist(lapply(cellularAssayResultsNoAggregationTukeyIC90,"[[", 1)), sep = ""), 
+paste("Absolute pEC50 = ", unlist(lapply(cellularAssayResultsNoAggregationTukeyIC90,"[[", 2)), sep = ""),
+paste("Relative pEC90 = ", unlist(lapply(cellularAssayResultsNoAggregationTukeyIC90,"[[", 3)), sep = ""),
+paste("Absolute pEC90 = ", unlist(lapply(cellularAssayResultsNoAggregationTukeyIC90,"[[", 4)), sep = ""), sep = "\n")
+
+Cairo::CairoPDF("/home/vnassiri/Downloads/exampleFitsIC90.pdf", height = 7, width = 10)
+for (iPlot in 1:length(cellularAssayResultsNoAggregationTukeyIC90)){
+	print(cellularAssayResultsNoAggregationTukeyIC90[[iPlot]]$plot + labs(caption = allCaptions[iPlot]))
+}
+dev.off()
+
 ### Checking one of the results
 names(cellularAssayResultsNoAggregation[[1]])
 cellularAssayResultsNoAggregation[[1]]$pIC50toReport # this is what we can report via Phaedra
