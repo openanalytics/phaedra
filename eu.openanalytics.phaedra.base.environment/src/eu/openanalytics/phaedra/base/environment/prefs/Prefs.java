@@ -17,7 +17,7 @@ public class Prefs extends AbstractPreferenceInitializer {
 	@Override
 	public void initializeDefaultPreferences() {
 		IPreferenceStore store = Activator.getDefault().getPreferenceStore();
-		store.setDefault(USE_ALL_PHYS_CORES, true);
+		store.setDefault(USE_ALL_PHYS_CORES, false);
 		store.setDefault(USE_ALL_LOG_CORES, false);
 		store.setDefault(THREAD_POOL_SIZE, 4);
 		
