@@ -1,0 +1,35 @@
+pipeline {
+    agent {
+        kubernetes {
+            inheritFrom "default"
+            yamlFile 'kubernetesPod.yaml'
+            yamlMergeStrategy merge()
+        }
+    }
+
+    options {
+        buildDiscarder(logRotator(numToKeepStr: '3'))
+    }
+
+    stages {
+        stage('Build and Deploy to nexus') {
+            steps {
+                configFileProvider([configFile(fileId: 'maven-settings-rsb', variable: 'MAVEN_SETTINGS_RSB')]) {
+                    container('phaedra-build') {
+                        sh 'mvn -s $MAVEN_SETTINGS_RSB -B clean deploy'
+                    }
+                }
+            }
+        }
+        
+        stage('Generate and Deploy site') {
+			steps {
+				configFileProvider([configFile(fileId: 'maven-settings-rsb', variable: 'MAVEN_SETTINGS_RSB')]) {
+					container('phaedra-build') {
+						sh 'mvn -s $MAVEN_SETTINGS_RSB -B clean package site-deploy'
+					}
+				}
+			}
+		}
+    }
+}
