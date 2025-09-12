@@ -81,6 +81,10 @@
             hookPointId="eu.openanalytics.phaedra.datacapture.dcHookPoint"
             priority="1">
       </hook>
+      <hook
+            class="eu.openanalytics.phaedra.datacapture.hook.RunStartupScriptsHook"
+            hookPointId="eu.openanalytics.phaedra.base.environment.loginHookPoint">
+      </hook>
    </extension>
 
 </plugin>
