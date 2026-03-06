@@ -231,9 +231,11 @@ public class CurveDAO {
 				+ " where c.feature_id = " + curve.getFeature().getId()
 				+ " and c.curve_id != " + curve.getId()
 				+ " and c.curve_id in (select cc.curve_id from phaedra.hca_curve_compound cc where cc.platecompound_id in (" + compIds + "))";
-		if (curve.getGroupingValues() != null) {
-			// If the curve has grouping, delete any ungrouped curves on the same compound(s).
-			statement += " and c.group_by_1 is null";
+		
+		if (curve.getGroupingValues() != null && curve.getGroupingValues().length > 0) {
+			String groupBy = curve.getGroupingValues()[0];
+			// If the curve has grouping, delete any ungrouped curves or curves with the same grouping on the same compound(s).
+			statement += " and (c.group_by_1 is null or c.group_by_1 = '" + groupBy + "')";
 		}
 		
 		Statement stmt = null;
