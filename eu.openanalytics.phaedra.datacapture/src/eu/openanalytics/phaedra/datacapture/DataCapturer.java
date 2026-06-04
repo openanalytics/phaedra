@@ -237,7 +237,10 @@ public class DataCapturer {
 			DataCaptureService.getInstance().updateReading(reading);
 		}
 		
-		CalculationService.getInstance().calculate(plate);
+		Object runPostCaptureCalculation = task.getParameters().get("runPostCaptureCalculation");
+		if (runPostCaptureCalculation == null || Boolean.valueOf(String.valueOf(runPostCaptureCalculation))) {
+			CalculationService.getInstance().calculate(plate);
+		}
 	}
 	
 	private Experiment createNewExperiment(String name, Protocol parent, String userName) {
