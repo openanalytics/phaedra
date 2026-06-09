@@ -26,7 +26,6 @@ import eu.openanalytics.phaedra.base.environment.Screening;
 import eu.openanalytics.phaedra.base.event.ModelEvent;
 import eu.openanalytics.phaedra.base.event.ModelEventService;
 import eu.openanalytics.phaedra.base.event.ModelEventType;
-import eu.openanalytics.phaedra.base.imaging.jp2k.CodecFactory;
 import eu.openanalytics.phaedra.base.scripting.api.ScriptService;
 import eu.openanalytics.phaedra.base.security.SecurityService;
 import eu.openanalytics.phaedra.base.security.model.Permissions;
@@ -621,14 +620,9 @@ public class PlateService extends BaseJPAService {
 	 */
 	public String getImageFSPath(Plate plate) {
 		if (!plate.isImageAvailable()) return null;
-		for (String fmt: CodecFactory.getSupportedFormats()) {
-			String fileName = plate.getId() + "." + fmt;
-			String imagePath = getPlateFSPath(plate) + "/" + fileName;
-			try {
-				if (Screening.getEnvironment().getFileServer().exists(imagePath)) return imagePath;
-			} catch (IOException e) {}
-		}
-		return null;
+		String customImagePath = getPlateProperty(plate, "customImagePath");
+		if (customImagePath != null && !customImagePath.isEmpty()) return customImagePath;
+		return String.format("%s/%d.zip", getPlateFSPath(plate), plate.getId());
 	}
 
 	/**
